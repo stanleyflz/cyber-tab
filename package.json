@@ -2,6 +2,7 @@
   "name": "cybertab",
   "private": true,
   "version": "1.0.0",
+  "license": "MIT",
   "description": "Extensible, local-first glassmorphism browser new tab extension (Manifest V3)",
   "packageManager": "pnpm@11.17.0",
   "engines": {

@@ -118,3 +118,9 @@ See [AGENTS.md](./AGENTS.md) for the complete SDK contract, MV3 security rules, 
 | `pnpm verify` | Run `typecheck`, `test`, and `build` in sequence |
 
 For Chrome Web Store packaging notes, see [CHROMEWEBSTORE.md](./CHROMEWEBSTORE.md).
+
+---
+
+## License
+
+This project is licensed under the [MIT License](./LICENSE).

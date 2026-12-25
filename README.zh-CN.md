@@ -118,3 +118,9 @@ export default pomodoroWidgetDefinition;
 | `pnpm verify` | 依次执行类型检查、测试与构建 |
 
 应用商店上架说明请参阅 [CHROMEWEBSTORE.md](./CHROMEWEBSTORE.md)。
+
+---
+
+## 开源协议
+
+本项目基于 [MIT 协议](./LICENSE) 开源。

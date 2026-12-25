@@ -33,9 +33,34 @@ export const GRADIENT_PRESETS: Record<GradientPreset, { style: string }> = {
 interface BingResponse {
   images?: Array<{
     url?: string;
+    urlbase?: string;
     title?: string;
     copyright?: string;
   }>;
+}
+
+function toFullBingUrl(rawUrl: string): string {
+  return rawUrl.startsWith('http') ? rawUrl : `https://www.bing.com${rawUrl}`;
+}
+
+export function buildBingUhdUrl(item: {
+  url?: string;
+  urlbase?: string;
+}): { uhdUrl: string; fallbackUrl?: string } | null {
+  const fallbackUrl = item.url ? toFullBingUrl(item.url) : undefined;
+  if (item.urlbase) {
+    const uhdUrl = toFullBingUrl(`${item.urlbase}_UHD.jpg`);
+    return {
+      uhdUrl,
+      fallbackUrl: fallbackUrl && fallbackUrl !== uhdUrl ? fallbackUrl : undefined,
+    };
+  }
+  if (!fallbackUrl) return null;
+  const upgraded = fallbackUrl.replace(/_(1366x768|1920x1080)(\.jpg)/i, '_UHD$2');
+  return {
+    uhdUrl: upgraded,
+    fallbackUrl: upgraded !== fallbackUrl ? fallbackUrl : undefined,
+  };
 }
 
 async function fetchBingDailyWallpaper(
@@ -45,7 +70,7 @@ async function fetchBingDailyWallpaper(
   fallbackTitle: string,
 ): Promise<DailyWallpaperCache | null> {
   const safeIdx = Math.max(0, Math.min(7, Math.floor(dailyIndex)));
-  const cacheKey = `${dateKey}-${mkt}-idx${safeIdx}`;
+  const cacheKey = `${dateKey}-${mkt}-uhd-idx${safeIdx}`;
   const cached = await getDailyWallpaperCache(cacheKey);
   if (cached && isSafeHttpUrl(cached.imageUrl)) {
     return cached;
@@ -53,7 +78,7 @@ async function fetchBingDailyWallpaper(
 
   try {
     const response = await fetch(
-      `https://www.bing.com/HPImageArchive.aspx?format=js&idx=${safeIdx}&n=1&mkt=${mkt}`,
+      `https://www.bing.com/HPImageArchive.aspx?format=js&idx=${safeIdx}&n=1&mkt=${mkt}&uhd=1&uhdwidth=3840&uhdheight=2160`,
       { method: 'GET' },
     );
     if (!response.ok) {
@@ -61,16 +86,20 @@ async function fetchBingDailyWallpaper(
     }
     const payload = (await response.json()) as BingResponse;
     const item = payload.images?.[0];
-    if (!item?.url) {
+    if (!item) {
       return null;
     }
-    const fullUrl = item.url.startsWith('http') ? item.url : `https://www.bing.com${item.url}`;
-    if (!isSafeHttpUrl(fullUrl)) {
+    const resolved = buildBingUhdUrl(item);
+    if (!resolved || !isSafeHttpUrl(resolved.uhdUrl)) {
       return null;
     }
     const entry: DailyWallpaperCache = {
       dateKey: cacheKey,
-      imageUrl: fullUrl,
+      imageUrl: resolved.uhdUrl,
+      fallbackUrl:
+        resolved.fallbackUrl && isSafeHttpUrl(resolved.fallbackUrl)
+          ? resolved.fallbackUrl
+          : undefined,
       title: item.title ?? fallbackTitle,
       copyright: item.copyright ?? 'Bing',
       fetchedAt: Date.now(),
@@ -89,6 +118,7 @@ export function WallpaperLayer() {
   const editMode = useAppStore((s) => s.editMode);
   const [localObjectUrl, setLocalObjectUrl] = useState<string | null>(null);
   const [imgLoadError, setImgLoadError] = useState(false);
+  const [useFallbackDaily, setUseFallbackDaily] = useState(false);
 
   const dateKey = getDateKey();
   const dailyIndex = wallpaper.dailyIndex ?? 0;
@@ -134,6 +164,7 @@ export function WallpaperLayer() {
 
   useEffect(() => {
     setImgLoadError(false);
+    setUseFallbackDaily(false);
   }, [wallpaper.mode, wallpaper.remoteUrl, wallpaper.dailyIndex, dailyData?.imageUrl]);
 
   const fallbackGradient =
@@ -145,7 +176,8 @@ export function WallpaperLayer() {
   } else if (wallpaper.mode === 'local' && localObjectUrl) {
     activeImageUrl = localObjectUrl;
   } else if (wallpaper.mode === 'daily' && dailyData?.imageUrl) {
-    activeImageUrl = dailyData.imageUrl;
+    activeImageUrl =
+      useFallbackDaily && dailyData.fallbackUrl ? dailyData.fallbackUrl : dailyData.imageUrl;
   }
 
   const showImage = Boolean(activeImageUrl) && !imgLoadError;
@@ -163,8 +195,14 @@ export function WallpaperLayer() {
         <img
           src={activeImageUrl}
           alt=""
-          onError={() => setImgLoadError(true)}
-          className="h-full w-full object-cover opacity-100 transition-opacity duration-500"
+          onError={() => {
+            if (wallpaper.mode === 'daily' && !useFallbackDaily && dailyData?.fallbackUrl) {
+              setUseFallbackDaily(true);
+            } else {
+              setImgLoadError(true);
+            }
+          }}
+          className="absolute inset-0 h-full w-full object-cover object-center opacity-100 transition-opacity duration-500"
           style={{
             filter: wallpaper.blur > 0 ? `blur(${wallpaper.blur}px)` : undefined,
             transform: wallpaper.blur > 0 ? 'scale(1.04)' : undefined,

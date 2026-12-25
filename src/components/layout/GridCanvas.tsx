@@ -307,7 +307,8 @@ export function GridCanvas() {
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
       className={cn(
-        'relative z-10 mx-auto min-h-[100dvh] w-full max-w-[1680px] transition-all duration-300',
+        'relative z-10 mx-auto min-h-[100dvh] w-full transition-all duration-300',
+        !isMobile && theme.gridCols <= 12 ? 'max-w-[1360px]' : 'max-w-[1680px]',
         cleanScreen ? 'pointer-events-none scale-[0.985] opacity-0' : 'scale-100 opacity-100',
         editMode && 'edit-mode-active',
       )}
@@ -356,7 +357,7 @@ export function GridCanvas() {
             layouts={effectiveLayouts}
             breakpoints={{ lg: 1200, md: 900, sm: 640, xs: 0 }}
             cols={cols}
-            rowHeight={isMobile ? Math.max(68, Math.min(theme.rowHeight, 84)) : theme.rowHeight}
+            rowHeight={isMobile ? Math.max(76, Math.min(theme.rowHeight, 88)) : theme.rowHeight}
             margin={isMobile ? [10, 12] : [theme.gap, theme.gap]}
             containerPadding={[0, 0]}
             isDraggable={editMode}

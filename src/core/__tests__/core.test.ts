@@ -1,6 +1,7 @@
 import { Timer } from 'lucide-react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
+import { buildBingUhdUrl } from '@/components/layout/WallpaperLayer';
 import { clampSidebarSize, MIN_SIDEBAR_PX } from '@/components/layout/sidebar/sidebarMetrics';
 import { getMessages } from '@/core/i18n';
 import {
@@ -567,5 +568,24 @@ describe('CyberTab core infrastructure', () => {
     }
     useAppStore.getState().cycleDailyWallpaper(1);
     expect(useAppStore.getState().wallpaper.dailyIndex).toBe(0);
+  });
+
+  it('upgrades Bing daily wallpaper URLs to 4K UHD with fallback and uses square 88px default rowHeight', () => {
+    const resolved = buildBingUhdUrl({
+      urlbase: '/th?id=OHR.Sample_EN-US12345',
+      url: '/th?id=OHR.Sample_EN-US12345_1920x1080.jpg&rf=LaDigue_1920x1080.jpg',
+    });
+    expect(resolved?.uhdUrl).toBe('https://www.bing.com/th?id=OHR.Sample_EN-US12345_UHD.jpg');
+    expect(resolved?.fallbackUrl).toBe(
+      'https://www.bing.com/th?id=OHR.Sample_EN-US12345_1920x1080.jpg&rf=LaDigue_1920x1080.jpg',
+    );
+
+    const upgraded = buildBingUhdUrl({
+      url: 'https://www.bing.com/th?id=OHR.Legacy_1366x768.jpg',
+    });
+    expect(upgraded?.uhdUrl).toBe('https://www.bing.com/th?id=OHR.Legacy_UHD.jpg');
+    expect(upgraded?.fallbackUrl).toBe('https://www.bing.com/th?id=OHR.Legacy_1366x768.jpg');
+
+    expect(createDefaultDesktopState().theme.rowHeight).toBe(88);
   });
 });

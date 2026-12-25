@@ -428,7 +428,7 @@ export function createDefaultDesktopState(): AppPersistedState {
       accentColor: 'sky',
       cardOpacity: 44,
       gridCols: 12,
-      rowHeight: 72,
+      rowHeight: 88,
       gap: 16,
       sidebar: {
         position: 'left',

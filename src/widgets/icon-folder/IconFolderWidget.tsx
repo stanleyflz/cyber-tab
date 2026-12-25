@@ -262,11 +262,12 @@ export function IconFolderWidget({
         type="button"
         onClick={handleOpenFolder}
         title={editMode ? (isZh ? '拖拽移动或右键调整布局' : 'Drag or right-click') : config.title}
-        className="group/folder flex flex-col items-center justify-center gap-1 p-0 select-none focus-visible:outline-none"
+        className="group/folder flex h-full max-w-full flex-col items-center justify-center gap-1 overflow-hidden p-0 select-none focus-visible:outline-none"
       >
         <div
           className={cn(
-            'grid h-[60px] w-[60px] place-items-center overflow-hidden rounded-[18px] border border-white/25 bg-white/15 shadow-[0_10px_28px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.28)] backdrop-blur-xl transition-transform duration-200 ease-out group-hover/folder:-translate-y-1 group-hover/folder:scale-105 group-active/folder:scale-95',
+            'grid aspect-square shrink-0 place-items-center overflow-hidden rounded-[16px] border border-white/25 bg-white/15 shadow-[0_10px_28px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.28)] backdrop-blur-xl transition-transform duration-200 ease-out group-hover/folder:-translate-y-0.5 group-hover/folder:scale-105 group-active/folder:scale-95',
+            config.showTitle ? 'h-[min(56px,calc(100%-20px))]' : 'h-[min(64px,100%)]',
             isThreeByThree ? 'grid-cols-3 gap-0.5 p-1' : 'grid-cols-2 gap-1 p-1.5',
           )}
         >
@@ -285,13 +286,14 @@ export function IconFolderWidget({
                 tintLogoBackground={item.tintLogoBackground}
                 iconShape={config.iconShape}
                 size={isThreeByThree ? 'xxs' : 'xs'}
+                className="h-full w-full"
               />
             ))
           )}
         </div>
 
         {config.showTitle ? (
-          <span className="max-w-[92px] truncate rounded-md px-1.5 py-0.5 text-center text-xs font-medium text-slate-100 [text-shadow:0_1px_6px_rgba(0,0,0,0.8)]">
+          <span className="max-w-[84px] shrink-0 truncate rounded-md px-1 text-center text-[11px] font-medium leading-4 text-slate-100 [text-shadow:0_1px_6px_rgba(0,0,0,0.8)]">
             {config.title}
           </span>
         ) : null}

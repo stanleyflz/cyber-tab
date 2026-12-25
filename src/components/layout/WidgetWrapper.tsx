@@ -368,7 +368,7 @@ export function WidgetWrapper({
           className={cn(
             'relative transition-transform duration-150',
             isUnitTile
-              ? 'inline-flex max-h-full max-w-full items-center justify-center'
+              ? 'inline-flex h-full max-w-full items-center justify-center'
               : 'h-full w-full',
             editMode && [
               'animate-tile-jiggle',

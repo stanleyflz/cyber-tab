@@ -69,7 +69,7 @@ export const ThemeConfigSchema = z.object({
   accentColor: AccentColorSchema.default('sky'),
   cardOpacity: z.number().min(0).max(100).default(44),
   gridCols: z.number().int().min(8).max(24).default(12),
-  rowHeight: z.number().int().min(48).max(120).default(72),
+  rowHeight: z.number().int().min(48).max(120).default(88),
   gap: z.number().int().min(8).max(32).default(16),
   sidebar: SidebarConfigSchema.default({}),
 });
@@ -191,6 +191,7 @@ export type ExportBundle = z.infer<typeof ExportBundleSchema>;
 export interface DailyWallpaperCache {
   dateKey: string;
   imageUrl: string;
+  fallbackUrl?: string;
   title: string;
   copyright: string;
   fetchedAt: number;

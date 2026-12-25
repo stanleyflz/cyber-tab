@@ -16,6 +16,7 @@ interface SiteLogoProps {
   iconShape: ShortcutShape;
   size?: LogoRenderSize;
   neonGlow?: boolean;
+  className?: string;
   onStatusChange?: (status: 'logo' | 'monogram') => void;
 }
 
@@ -57,6 +58,7 @@ export function SiteLogo({
   iconShape,
   size = 'md',
   neonGlow = false,
+  className,
   onStatusChange,
 }: SiteLogoProps) {
   const candidates = useMemo(
@@ -127,6 +129,7 @@ export function SiteLogo({
         'relative flex shrink-0 select-none items-center justify-center overflow-hidden border border-white/20 font-semibold text-white backdrop-blur-md transition-all duration-200',
         SIZE_CLASSES[size],
         radiusClass,
+        className,
       )}
     >
       {!showingLogo ? (

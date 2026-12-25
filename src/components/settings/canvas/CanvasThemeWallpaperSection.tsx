@@ -102,7 +102,7 @@ export function CanvasThemeWallpaperSection() {
       }
       const dateKey = getDateKey();
       const idx = wallpaper.dailyIndex ?? 0;
-      const cached = await getDailyWallpaperCache(`${dateKey}-${intlLocale}-idx${idx}`);
+      const cached = await getDailyWallpaperCache(`${dateKey}-${intlLocale}-uhd-idx${idx}`);
       if (!active) return;
       if (cached && isSafeHttpUrl(cached.imageUrl)) {
         setDailyPreviewUrl(cached.imageUrl);

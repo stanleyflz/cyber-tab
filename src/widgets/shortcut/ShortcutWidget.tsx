@@ -228,6 +228,19 @@ export function ShortcutWidget({
       </a>
     );
   } else {
+    const unitSquareSize =
+      config.iconSize === 'sm'
+        ? config.showTitle
+          ? 'h-[min(46px,calc(100%-20px))]'
+          : 'h-[min(52px,100%)]'
+        : config.iconSize === 'lg'
+          ? config.showTitle
+            ? 'h-[min(64px,calc(100%-20px))]'
+            : 'h-[min(72px,100%)]'
+          : config.showTitle
+            ? 'h-[min(56px,calc(100%-20px))]'
+            : 'h-[min(64px,100%)]';
+
     content = (
       <a
         href={safeHref}
@@ -237,16 +250,27 @@ export function ShortcutWidget({
         draggable={false}
         title={editMode ? t.shortcut.editHint : `${config.name} (${hostname || config.url})`}
         className={cn(
-          'group/shortcut flex flex-col items-center justify-center gap-1 select-none focus-visible:outline-none',
-          embedded ? 'p-1' : 'p-0',
+          'group/shortcut flex max-w-full flex-col items-center justify-center gap-1 overflow-hidden select-none focus-visible:outline-none',
+          embedded ? 'p-1' : 'h-full p-0',
         )}
       >
-        <div className="transition-transform duration-200 ease-out group-hover/shortcut:-translate-y-1 group-hover/shortcut:scale-105 group-active/shortcut:scale-95">
-          <SiteLogo {...logoProps} size={embedded ? 'sm' : config.iconSize} />
-        </div>
+        {embedded ? (
+          <div className="transition-transform duration-200 ease-out group-hover/shortcut:-translate-y-1 group-hover/shortcut:scale-105 group-active/shortcut:scale-95">
+            <SiteLogo {...logoProps} size="sm" />
+          </div>
+        ) : (
+          <div
+            className={cn(
+              'aspect-square shrink-0 transition-transform duration-200 ease-out group-hover/shortcut:-translate-y-0.5 group-hover/shortcut:scale-105 group-active/shortcut:scale-95',
+              unitSquareSize,
+            )}
+          >
+            <SiteLogo {...logoProps} size={config.iconSize} className="h-full w-full" />
+          </div>
+        )}
 
         {config.showTitle ? (
-          <span className="max-w-[92px] truncate rounded-md px-1.5 py-0.5 text-center text-xs font-medium text-slate-100 [text-shadow:0_1px_6px_rgba(0,0,0,0.8)]">
+          <span className="max-w-[84px] shrink-0 truncate rounded-md px-1 text-center text-[11px] font-medium leading-4 text-slate-100 [text-shadow:0_1px_6px_rgba(0,0,0,0.8)]">
             {config.name}
           </span>
         ) : null}

@@ -72,10 +72,11 @@ export function CanvasContextMenu({ children }: CanvasContextMenuProps) {
             <button
               type="button"
               onClick={() => setCleanScreen(false)}
-              className="fixed bottom-5 right-5 z-30 flex items-center gap-1.5 rounded-full border border-white/20 bg-slate-900/50 px-3.5 py-2 text-xs font-medium text-slate-100 opacity-35 backdrop-blur-xl transition-all hover:bg-slate-900/75 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+              title={t.contextMenu.exitCleanScreen}
+              aria-label={t.contextMenu.exitCleanScreen}
+              className="fixed bottom-5 right-5 z-30 flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-slate-900/50 text-slate-100 opacity-35 backdrop-blur-xl transition-all hover:bg-slate-900/75 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
             >
-              <Eye className="h-3.5 w-3.5" />
-              <span>{t.contextMenu.exitCleanScreen}</span>
+              <Eye className="h-4 w-4" />
             </button>
           ) : null}
         </div>

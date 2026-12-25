@@ -8,12 +8,10 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import { type ComponentType, useState } from 'react';
-import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import {
   Sheet,
   SheetContent,
-  SheetDescription,
   SheetTitle,
 } from '@/components/ui/sheet';
 import { useI18n } from '@/core/i18n';
@@ -83,11 +81,8 @@ export function CanvasSettingsDrawer() {
         <div className="flex h-full min-h-0 flex-row">
           {/* Left Category Navigation Rail */}
           <aside className="flex w-[152px] shrink-0 flex-col border-r border-white/10 bg-slate-950/65 sm:w-[172px]">
-            <div className="flex items-center gap-2 border-b border-white/10 px-4 py-4">
+            <div className="flex items-center border-b border-white/10 px-4 py-4">
               <span className="text-sm font-semibold text-white">{t.canvasSettings.title}</span>
-              <Badge variant="default" className="text-[10px]">
-                {t.canvasSettings.badge}
-              </Badge>
             </div>
 
             <nav className="scrollbar-none flex-1 space-y-1 overflow-y-auto p-2.5">
@@ -127,9 +122,8 @@ export function CanvasSettingsDrawer() {
 
           {/* Right Content Pane */}
           <div className="flex min-w-0 flex-1 flex-col bg-slate-900/35">
-            <div className="flex flex-col space-y-1 border-b border-white/10 px-6 py-4 pr-12">
+            <div className="flex items-center border-b border-white/10 px-6 py-4 pr-12">
               <SheetTitle className="text-base">{t.canvasSettings.nav[activeSection]}</SheetTitle>
-              <SheetDescription>{t.canvasSettings.sectionDesc[activeSection]}</SheetDescription>
             </div>
 
             <ScrollArea className="min-h-0 flex-1">

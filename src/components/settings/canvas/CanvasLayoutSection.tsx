@@ -27,24 +27,40 @@ export function CanvasLayoutSection() {
 
   return (
     <div className="space-y-4">
-      <section className="grid grid-cols-3 gap-2.5 rounded-2xl border border-white/10 bg-white/[0.045] p-4">
-        <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
-          <div className="text-[11px] text-slate-400">{t.canvasSettings.widgetCount}</div>
-          <div className="mt-1 font-mono text-2xl font-semibold text-white">
-            {Object.keys(widgets).length}
+      <section className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.045] p-4">
+        <div className="flex items-center justify-between">
+          <div className="grid flex-1 grid-cols-3 gap-2">
+            <div className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5">
+              <div className="text-[11px] text-slate-400">{t.canvasSettings.widgetCount}</div>
+              <div className="mt-0.5 font-mono text-xl font-semibold text-white">
+                {Object.keys(widgets).length}
+              </div>
+            </div>
+            <div className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5">
+              <div className="text-[11px] text-slate-400">{t.canvasSettings.groupCount}</div>
+              <div className="mt-0.5 font-mono text-xl font-semibold text-white">
+                {Object.keys(groups).length}
+              </div>
+            </div>
+            <div className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5">
+              <div className="text-[11px] text-slate-400">{t.canvasSettings.desktopCount}</div>
+              <div className="mt-0.5 font-mono text-xl font-semibold text-white">
+                {desktops.length}
+              </div>
+            </div>
           </div>
-        </div>
-        <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
-          <div className="text-[11px] text-slate-400">{t.canvasSettings.groupCount}</div>
-          <div className="mt-1 font-mono text-2xl font-semibold text-white">
-            {Object.keys(groups).length}
-          </div>
-        </div>
-        <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
-          <div className="text-[11px] text-slate-400">{t.canvasSettings.desktopCount}</div>
-          <div className="mt-1 font-mono text-2xl font-semibold text-white">
-            {desktops.length}
-          </div>
+          <Button
+            size="icon"
+            variant={editMode ? 'default' : 'outline'}
+            onClick={handleToggleEditMode}
+            title={editMode ? t.canvasSettings.exitEditAction : t.canvasSettings.enterEditForWidget}
+            aria-label={
+              editMode ? t.canvasSettings.exitEditAction : t.canvasSettings.enterEditForWidget
+            }
+            className="ml-2.5 shrink-0 rounded-xl"
+          >
+            <SlidersHorizontal className="h-4 w-4" />
+          </Button>
         </div>
       </section>
 
@@ -96,25 +112,6 @@ export function CanvasLayoutSection() {
             onValueChange={([value]) => updateTheme({ gap: value })}
           />
         </div>
-      </section>
-
-      <section className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.045] p-4">
-        <div className="space-y-1">
-          <div className="text-xs font-medium text-slate-200">
-            {t.canvasSettings.editModeCardTitle}
-          </div>
-          <p className="text-[11px] leading-relaxed text-slate-400">
-            {t.canvasSettings.editModeCardDesc}
-          </p>
-        </div>
-        <Button
-          size="sm"
-          variant={editMode ? 'default' : 'outline'}
-          onClick={handleToggleEditMode}
-        >
-          <SlidersHorizontal className="h-3.5 w-3.5" />
-          {editMode ? t.canvasSettings.exitEditAction : t.canvasSettings.enterEditForWidget}
-        </Button>
       </section>
     </div>
   );

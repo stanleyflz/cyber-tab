@@ -64,7 +64,10 @@ export function CanvasSidebarSection() {
       </section>
 
       <section className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.045] p-4">
-        <div className="flex items-center justify-between text-xs">
+        <div
+          title={t.canvasSettings.sidebarWidthHint}
+          className="flex items-center justify-between text-xs"
+        >
           <Label>
             {isHorizontal
               ? t.canvasSettings.sidebarSizeHeightLabel
@@ -81,15 +84,9 @@ export function CanvasSidebarSection() {
           onValueChange={([value]) => updateSidebar({ widthPx: value })}
         />
 
-        <div className="flex items-center justify-between text-[11px] text-slate-400">
-          <span>
-            {t.canvasSettings.sidebarSizeBoundsPrefix}: {MIN_SIDEBAR_PX}px – {maxPx}px
-          </span>
+        <div className="text-[11px] text-slate-400">
+          {MIN_SIDEBAR_PX}px – {maxPx}px
         </div>
-
-        <p className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-[11px] leading-relaxed text-slate-300">
-          {t.canvasSettings.sidebarWidthHint}
-        </p>
       </section>
     </div>
   );

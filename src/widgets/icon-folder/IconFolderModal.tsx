@@ -109,7 +109,10 @@ export function IconFolderModal({
         onContextMenu={(e) => e.stopPropagation()}
         className="max-w-xl rounded-[30px] border-white/20 bg-slate-900/75 p-6 shadow-2xl backdrop-blur-2xl"
       >
-        <div className="mb-2 flex flex-col items-center justify-center">
+        <div
+          data-dialog-drag-handle="true"
+          className="mb-2 flex cursor-grab select-none items-center justify-center gap-2 pr-6 active:cursor-grabbing"
+        >
           {editingTitle ? (
             <Input
               autoFocus
@@ -122,21 +125,26 @@ export function IconFolderModal({
               className="h-9 max-w-[220px] rounded-xl text-center text-base font-semibold"
             />
           ) : (
-            <DialogTitle asChild>
-              <button
-                type="button"
-                onClick={() => setEditingTitle(true)}
-                title={locale === 'zh' ? '点击重命名集合' : 'Click to rename folder'}
-                className="rounded-xl px-3 py-1 text-lg font-semibold tracking-wide text-white transition-colors hover:bg-white/10"
-              >
-                {config.title}
-              </button>
-            </DialogTitle>
+            <>
+              <DialogTitle asChild>
+                <button
+                  type="button"
+                  onClick={() => setEditingTitle(true)}
+                  title={
+                    locale === 'zh'
+                      ? '点击重命名 · 按住图标拖动排序 · 拖动顶部移动弹窗'
+                      : 'Click to rename · Drag icons to reorder · Drag header to move'
+                  }
+                  className="rounded-xl px-3 py-1 text-lg font-semibold tracking-wide text-white transition-colors hover:bg-white/10"
+                >
+                  {config.title}
+                </button>
+              </DialogTitle>
+              <span className="rounded-full border border-white/15 bg-white/10 px-2 py-0.5 font-mono text-[10px] text-slate-300">
+                {config.items.length}
+              </span>
+            </>
           )}
-          <span className="mt-1 text-[11px] text-slate-400">
-            {config.items.length}{' '}
-            {locale === 'zh' ? '个图标 · 按住拖动排序' : 'icons · drag to reorder'}
-          </span>
         </div>
 
         <ScrollArea className="max-h-[56vh] px-1 py-2">
@@ -167,18 +175,16 @@ export function IconFolderModal({
                   />
                 ))}
 
-                <div className="flex flex-col items-center justify-start gap-1.5">
+                <div className="flex flex-col items-center justify-start">
                   <button
                     type="button"
                     onClick={onRequestAdd}
+                    title={locale === 'zh' ? '添加图标' : 'Add icon'}
                     aria-label={locale === 'zh' ? '添加图标' : 'Add icon'}
                     className="flex h-[60px] w-[60px] items-center justify-center rounded-[18px] border border-dashed border-white/30 bg-white/[0.06] text-slate-200 transition-all hover:scale-105 hover:border-white/60 hover:bg-white/12 hover:text-white"
                   >
                     <Plus className="h-6 w-6" />
                   </button>
-                  <span className="text-xs font-medium text-slate-300">
-                    {locale === 'zh' ? '添加' : 'Add'}
-                  </span>
                 </div>
               </div>
             </SortableContext>

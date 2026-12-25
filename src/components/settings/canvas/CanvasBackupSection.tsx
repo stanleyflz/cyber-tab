@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, Copy, Download, Upload } from 'lucide-react';
+import { AlertTriangle, Check, Copy, Download, Upload } from 'lucide-react';
 import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -152,24 +152,34 @@ export function CanvasBackupSection({ drawerOpen }: CanvasBackupSectionProps) {
           </div>
         </div>
 
-        <div className="flex items-center justify-between">
-          <Label htmlFor="embed-wallpaper-switch">{t.canvasSettings.embedWallpaper}</Label>
-          <Switch
-            id="embed-wallpaper-switch"
-            checked={includeLocalWallpaper}
-            onCheckedChange={setIncludeLocalWallpaper}
-          />
-        </div>
-
-        <div className="flex gap-2">
-          <Button size="sm" onClick={handleExportDownload} className="flex-1">
-            <Download className="h-3.5 w-3.5" />
-            {t.canvasSettings.downloadBackup}
-          </Button>
-          <Button size="sm" variant="secondary" onClick={handleCopyExport}>
-            <Copy className="h-3.5 w-3.5" />
-            {t.canvasSettings.copy}
-          </Button>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Switch
+              id="embed-wallpaper-switch"
+              checked={includeLocalWallpaper}
+              onCheckedChange={setIncludeLocalWallpaper}
+            />
+            <Label htmlFor="embed-wallpaper-switch">{t.canvasSettings.embedWallpaper}</Label>
+          </div>
+          <div className="flex gap-1.5">
+            <Button
+              size="icon"
+              variant="secondary"
+              onClick={handleCopyExport}
+              title={t.canvasSettings.copy}
+              aria-label={t.canvasSettings.copy}
+            >
+              <Copy className="h-3.5 w-3.5" />
+            </Button>
+            <Button
+              size="icon"
+              onClick={handleExportDownload}
+              title={t.canvasSettings.downloadBackup}
+              aria-label={t.canvasSettings.downloadBackup}
+            >
+              <Download className="h-3.5 w-3.5" />
+            </Button>
+          </div>
         </div>
 
         <Textarea
@@ -190,10 +200,26 @@ export function CanvasBackupSection({ drawerOpen }: CanvasBackupSectionProps) {
             className="hidden"
             onChange={handleImportFile}
           />
-          <Button size="sm" variant="outline" onClick={() => importFileRef.current?.click()}>
-            <Upload className="h-3.5 w-3.5" />
-            {t.canvasSettings.chooseFile}
-          </Button>
+          <div className="flex gap-1.5">
+            <Button
+              size="icon"
+              variant="outline"
+              onClick={() => importFileRef.current?.click()}
+              title={t.canvasSettings.chooseFile}
+              aria-label={t.canvasSettings.chooseFile}
+            >
+              <Upload className="h-3.5 w-3.5" />
+            </Button>
+            <Button
+              size="icon"
+              disabled={!importText.trim()}
+              onClick={() => void runImport(importText)}
+              title={t.canvasSettings.validateApply}
+              aria-label={t.canvasSettings.validateApply}
+            >
+              <Check className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
 
         <Textarea
@@ -203,16 +229,6 @@ export function CanvasBackupSection({ drawerOpen }: CanvasBackupSectionProps) {
           aria-label={t.canvasSettings.pasteAria}
           className="h-28"
         />
-
-        <Button
-          size="sm"
-          className="w-full"
-          disabled={!importText.trim()}
-          onClick={() => void runImport(importText)}
-        >
-          <CheckCircle2 className="h-3.5 w-3.5" />
-          {t.canvasSettings.validateApply}
-        </Button>
 
         {importErrors.length > 0 ? (
           <div

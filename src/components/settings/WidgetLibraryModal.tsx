@@ -2,11 +2,9 @@ import { Plus, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
@@ -65,19 +63,21 @@ export function WidgetLibraryModal() {
     }
   };
 
+  const addLabel = targetGroup ? t.library.addToGroup : t.library.addToDesktop;
+
   return (
     <Dialog open={open} onOpenChange={(next) => (!next ? closeWidgetLibrary() : undefined)}>
       <DialogContent className="max-w-3xl">
-        <DialogHeader>
+        <DialogHeader className="flex-row items-center gap-2 space-y-0">
           <DialogTitle>{t.library.title}</DialogTitle>
-          <DialogDescription>
-            {targetGroup
-              ? `${t.library.targetGroupPrefix}${targetGroup.title}`
-              : t.library.subtitle}
-          </DialogDescription>
+          {targetGroup ? (
+            <Badge variant="default" className="text-[10px]">
+              {targetGroup.title}
+            </Badge>
+          ) : null}
         </DialogHeader>
 
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
           <Tabs
             value={category}
             onValueChange={(value) => setCategory(value as WidgetCategory | 'all')}
@@ -91,61 +91,62 @@ export function WidgetLibraryModal() {
             </TabsList>
           </Tabs>
 
-          <div className="relative w-full sm:w-56">
-            <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
+          <div className="relative w-full sm:w-48">
+            <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
             <Input
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
               placeholder={t.library.searchPlaceholder}
-              className="pl-8"
+              className="h-8 pl-8 text-xs"
               aria-label={t.library.searchAria}
             />
           </div>
         </div>
 
-        <ScrollArea className="max-h-[420px] pr-2">
+        <ScrollArea className="max-h-[420px]">
           {filtered.length === 0 ? (
-            <div className="flex h-40 items-center justify-center rounded-xl border border-dashed border-white/15 text-sm text-slate-400">
+            <div className="flex h-36 items-center justify-center rounded-xl border border-dashed border-white/15 text-xs text-slate-400">
               {t.library.empty}
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               {filtered.map((def) => {
                 const Icon = def.icon;
                 const meta = resolveWidgetMeta(def, locale, t);
                 return (
                   <div
                     key={def.type}
-                    className="flex flex-col justify-between gap-3 rounded-2xl border border-white/12 bg-white/[0.04] p-4 transition-colors hover:border-white/25 hover:bg-white/[0.07]"
+                    title={meta.description}
+                    className="group/card flex items-start justify-between gap-3 rounded-2xl border border-white/12 bg-white/[0.04] p-3.5 transition-colors hover:border-white/25 hover:bg-white/[0.07]"
                   >
-                    <div className="space-y-2">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-center gap-2.5">
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-sky-200">
-                            <Icon className="h-4 w-4" />
-                          </div>
-                          <div>
-                            <h3 className="text-sm font-semibold text-slate-100">{meta.name}</h3>
-                            <p className="text-[11px] text-slate-400">
-                              {t.categories[def.category]}
-                            </p>
-                          </div>
-                        </div>
-                        <Badge variant="secondary">
-                          {def.defaultSize.w}×{def.defaultSize.h}
-                        </Badge>
+                    <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-sky-200">
+                        <Icon className="h-4 w-4" />
                       </div>
-                      <p className="text-xs leading-relaxed text-slate-300">{meta.description}</p>
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex items-center gap-1.5">
+                          <h3 className="truncate text-sm font-semibold text-slate-100">
+                            {meta.name}
+                          </h3>
+                          <Badge variant="secondary" className="shrink-0 text-[10px]">
+                            {def.defaultSize.w}×{def.defaultSize.h}
+                          </Badge>
+                        </div>
+                        <p className="line-clamp-2 text-[11px] leading-relaxed text-slate-400">
+                          {meta.description}
+                        </p>
+                      </div>
                     </div>
 
-                    <Button
-                      size="sm"
+                    <button
+                      type="button"
                       onClick={() => handleAdd(def.type, meta.name)}
-                      className="w-full"
+                      title={addLabel}
+                      aria-label={`${addLabel}: ${meta.name}`}
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-sky-300/40 bg-sky-400/20 text-sky-100 transition-all hover:scale-105 hover:border-sky-200/70 hover:bg-sky-400/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300/60"
                     >
-                      <Plus className="h-3.5 w-3.5" />
-                      {targetGroup ? t.library.addToGroup : t.library.addToDesktop}
-                    </Button>
+                      <Plus className="h-4 w-4" />
+                    </button>
                   </div>
                 );
               })}

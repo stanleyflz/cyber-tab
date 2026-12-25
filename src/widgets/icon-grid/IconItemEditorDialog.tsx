@@ -1,6 +1,5 @@
-import { AlertCircle, CheckCircle2, Save, Type } from 'lucide-react';
+import { AlertCircle, Check, CheckCircle2, Type, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -139,19 +138,26 @@ export function IconItemEditorDialog({
               <div className="truncate font-mono text-[11px] text-slate-400">
                 {extractHostname(url) || t.shortcut.invalidUrl}
               </div>
-              <Badge variant={logoStatus === 'logo' ? 'default' : 'secondary'}>
-                {logoStatus === 'logo' ? (
-                  <>
-                    <CheckCircle2 className="h-3 w-3" />
-                    {t.shortcut.logoFound}
-                  </>
-                ) : (
-                  <>
-                    <Type className="h-3 w-3" />
-                    {t.shortcut.monogramFallback}
-                  </>
+              <span
+                title={
+                  logoStatus === 'logo' ? t.shortcut.logoFound : t.shortcut.monogramFallback
+                }
+                aria-label={
+                  logoStatus === 'logo' ? t.shortcut.logoFound : t.shortcut.monogramFallback
+                }
+                className={cn(
+                  'inline-flex h-6 w-6 items-center justify-center rounded-full border',
+                  logoStatus === 'logo'
+                    ? 'border-sky-300/40 bg-sky-400/20 text-sky-200'
+                    : 'border-white/15 bg-white/10 text-slate-300',
                 )}
-              </Badge>
+              >
+                {logoStatus === 'logo' ? (
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                ) : (
+                  <Type className="h-3.5 w-3.5" />
+                )}
+              </span>
             </div>
           </div>
 
@@ -264,12 +270,22 @@ export function IconItemEditorDialog({
         </div>
 
         <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            {t.widgetSettings.cancel}
+          <Button
+            size="icon"
+            variant="ghost"
+            onClick={() => onOpenChange(false)}
+            title={t.widgetSettings.cancel}
+            aria-label={t.widgetSettings.cancel}
+          >
+            <X className="h-4 w-4" />
           </Button>
-          <Button onClick={handleSubmit}>
-            <Save className="h-3.5 w-3.5" />
-            {t.iconGrid.saveButton}
+          <Button
+            size="icon"
+            onClick={handleSubmit}
+            title={t.iconGrid.saveButton}
+            aria-label={t.iconGrid.saveButton}
+          >
+            <Check className="h-4 w-4" />
           </Button>
         </DialogFooter>
       </DialogContent>

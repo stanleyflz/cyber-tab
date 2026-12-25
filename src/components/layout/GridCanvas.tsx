@@ -211,24 +211,24 @@ export function GridCanvas() {
       )}
     >
       {editMode ? (
-        <div className="mb-3 flex items-center justify-between gap-3 rounded-2xl border border-white/20 bg-slate-900/50 px-4 py-2 text-xs text-slate-100 shadow-lg backdrop-blur-xl">
-          <span className="flex min-w-0 items-center gap-2">
-            <span className="h-2 w-2 shrink-0 rounded-full bg-sky-300" />
-            <span className="truncate">{t.canvas.editBanner}</span>
+        <div
+          title={t.canvas.editBanner}
+          className="mx-auto mb-3 flex w-fit items-center gap-2.5 rounded-full border border-white/20 bg-slate-900/60 py-1.5 pl-3.5 pr-1.5 text-xs text-slate-100 shadow-lg backdrop-blur-xl"
+        >
+          <span className="h-2 w-2 shrink-0 rounded-full bg-sky-300" />
+          <span className="font-medium">{t.canvas.editModeBadge}</span>
+          <span className="font-mono text-[11px] text-slate-300">
+            {totalItems}
           </span>
-          <div className="flex shrink-0 items-center gap-3">
-            <span className="hidden text-[11px] text-slate-300 sm:inline">
-              {theme.gridCols} {t.canvas.editSummaryCols} · {totalItems} {t.canvas.editSummaryItems}
-            </span>
-            <button
-              type="button"
-              onClick={() => setEditMode(false)}
-              className="flex h-7 items-center gap-1 rounded-lg border border-sky-300/45 bg-sky-400/20 px-2.5 text-[11px] font-medium text-sky-50 transition-colors hover:bg-sky-400/30"
-            >
-              <Check className="h-3.5 w-3.5" />
-              <span>{t.canvas.finishEdit}</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setEditMode(false)}
+            title={t.canvas.finishEdit}
+            aria-label={t.canvas.finishEdit}
+            className="flex h-6 w-6 items-center justify-center rounded-full border border-sky-300/45 bg-sky-400/25 text-sky-50 transition-colors hover:bg-sky-400/40"
+          >
+            <Check className="h-3.5 w-3.5" />
+          </button>
         </div>
       ) : null}
 

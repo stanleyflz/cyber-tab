@@ -1,8 +1,7 @@
-import { Check, Download, Sparkles, Upload } from 'lucide-react';
+import { Check, Download, Sparkles, Trash2, Upload } from 'lucide-react';
 import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { GRADIENT_PRESETS } from '@/components/layout/WallpaperLayer';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
@@ -326,29 +325,45 @@ export function CanvasThemeWallpaperSection() {
               type="button"
               disabled={isUploading}
               onClick={() => wallpaperInputRef.current?.click()}
-              className="flex h-8 items-center gap-1.5 rounded-full border border-white/25 bg-white/85 px-3.5 text-xs font-medium text-slate-900 shadow-lg backdrop-blur-md transition-all hover:bg-white disabled:opacity-60"
+              title={isUploading ? t.canvasSettings.uploading : t.canvasSettings.uploadWallpaper}
+              aria-label={
+                isUploading ? t.canvasSettings.uploading : t.canvasSettings.uploadWallpaper
+              }
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-white/85 text-slate-900 shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:bg-white disabled:opacity-60"
             >
-              <Upload className="h-3.5 w-3.5" />
-              <span>{isUploading ? t.canvasSettings.uploading : t.canvasSettings.uploadWallpaper}</span>
+              <Upload className="h-4 w-4" />
             </button>
 
             {wallpaper.mode === 'local' && localObjectUrl ? (
-              <button
-                type="button"
-                onClick={handleDownloadLocalWallpaper}
-                className="flex h-8 items-center gap-1.5 rounded-full border border-white/25 bg-white/85 px-3.5 text-xs font-medium text-slate-900 shadow-lg backdrop-blur-md transition-all hover:bg-white"
-              >
-                <Download className="h-3.5 w-3.5" />
-                <span>{t.canvasSettings.downloadWallpaper}</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={handleDownloadLocalWallpaper}
+                  title={t.canvasSettings.downloadWallpaper}
+                  aria-label={t.canvasSettings.downloadWallpaper}
+                  className="flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-white/85 text-slate-900 shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:bg-white"
+                >
+                  <Download className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleClearLocalWallpaper}
+                  title={t.canvasSettings.clearLocal}
+                  aria-label={t.canvasSettings.clearLocal}
+                  className="flex h-9 w-9 items-center justify-center rounded-full border border-rose-300/40 bg-rose-500/80 text-white shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:bg-rose-500"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </>
             ) : (
               <button
                 type="button"
                 onClick={() => updateWallpaper({ mode: 'daily' })}
-                className="flex h-8 items-center gap-1.5 rounded-full border border-white/25 bg-white/85 px-3.5 text-xs font-medium text-slate-900 shadow-lg backdrop-blur-md transition-all hover:bg-white"
+                title={t.canvasSettings.useDailyWallpaper}
+                aria-label={t.canvasSettings.useDailyWallpaper}
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-white/85 text-slate-900 shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:bg-white"
               >
-                <Sparkles className="h-3.5 w-3.5" />
-                <span>{t.canvasSettings.useDailyWallpaper}</span>
+                <Sparkles className="h-4 w-4" />
               </button>
             )}
           </div>
@@ -359,10 +374,17 @@ export function CanvasThemeWallpaperSection() {
           <div className="grid grid-cols-5 gap-1.5">
             {(['gradient', 'solid', 'url', 'local', 'daily'] as WallpaperMode[]).map((mode) => {
               const active = wallpaper.mode === mode;
+              const modeHint =
+                mode === 'local'
+                  ? t.canvasSettings.localHint
+                  : mode === 'daily'
+                    ? t.canvasSettings.dailyHint
+                    : undefined;
               return (
                 <button
                   key={mode}
                   type="button"
+                  title={modeHint}
                   onClick={() => updateWallpaper({ mode })}
                   className={cn(
                     'rounded-lg border px-1.5 py-1.5 text-[11px] font-medium transition-colors',
@@ -442,23 +464,6 @@ export function CanvasThemeWallpaperSection() {
               onChange={(e) => updateWallpaper({ remoteUrl: e.target.value })}
               placeholder={t.canvasSettings.remoteUrlPlaceholder}
             />
-          </div>
-        ) : null}
-
-        {wallpaper.mode === 'local' ? (
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5">
-            <p className="text-[11px] leading-relaxed text-slate-300">{t.canvasSettings.localHint}</p>
-            {wallpaper.localBlobKey ? (
-              <Button size="sm" variant="outline" onClick={handleClearLocalWallpaper} className="shrink-0">
-                {t.canvasSettings.clearLocal}
-              </Button>
-            ) : null}
-          </div>
-        ) : null}
-
-        {wallpaper.mode === 'daily' ? (
-          <div className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-[11px] leading-relaxed text-slate-300">
-            {t.canvasSettings.dailyHint}
           </div>
         ) : null}
 

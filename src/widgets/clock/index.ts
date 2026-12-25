@@ -17,6 +17,7 @@ export const clockWidgetDefinition = defineWidget<ClockConfig>({
   category: 'time',
   icon: ClockIcon,
   defaultSize: { w: 6, h: 3 },
+  mobileSize: { w: 4, h: 3 },
   minSize: { w: 3, h: 2 },
   defaultAppearance: {
     opacity: 0,

@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
 import type { SidebarConfig, SidebarPosition } from '@/types/schema';
+import { useViewport } from '@/lib/viewport';
 
 export const MIN_SIDEBAR_PX = 56;
 
@@ -54,21 +54,6 @@ export function getPopoverSide(position: SidebarPosition): 'right' | 'left' | 'b
 }
 
 export function useViewportSize() {
-  const [size, setSize] = useState(() => ({
-    width: typeof window !== 'undefined' ? window.innerWidth : 1280,
-    height: typeof window !== 'undefined' ? window.innerHeight : 800,
-  }));
-
-  useEffect(() => {
-    const onResize = () => {
-      setSize({
-        width: window.innerWidth,
-        height: window.innerHeight,
-      });
-    };
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
-
-  return size;
+  const { width, height } = useViewport();
+  return { width, height };
 }

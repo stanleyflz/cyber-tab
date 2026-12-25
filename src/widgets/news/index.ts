@@ -17,6 +17,7 @@ export const newsWidgetDefinition = defineWidget<NewsConfig>({
   category: 'feed',
   icon: Newspaper,
   defaultSize: { w: 7, h: 5 },
+  mobileSize: { w: 4, h: 5 },
   minSize: { w: 4, h: 3 },
   configSchema: NewsConfigSchema,
   defaultConfig: DEFAULT_NEWS_CONFIG,

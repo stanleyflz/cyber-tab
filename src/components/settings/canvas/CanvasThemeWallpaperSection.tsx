@@ -371,7 +371,7 @@ export function CanvasThemeWallpaperSection() {
 
         <div className="space-y-2">
           <Label>{t.canvasSettings.wallpaperSourceLabel}</Label>
-          <div className="grid grid-cols-5 gap-1.5">
+          <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5">
             {(['gradient', 'solid', 'url', 'local', 'daily'] as WallpaperMode[]).map((mode) => {
               const active = wallpaper.mode === mode;
               const modeHint =

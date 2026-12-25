@@ -7,12 +7,9 @@ import { useAppStore } from '@/core/store/useAppStore';
 import { cn } from '@/lib/utils';
 import type { BreakpointKey, GridItemLayout } from '@/types/schema';
 import { GroupContainer } from './GroupContainer';
-import {
-  clampSidebarSize,
-  resolveSidebarConfig,
-  useViewportSize,
-} from './sidebar/sidebarMetrics';
+import { clampSidebarSize, resolveSidebarConfig } from './sidebar/sidebarMetrics';
 import { widgetRegistry } from '@/core/registry';
+import { useViewport } from '@/lib/viewport';
 import { WidgetWrapper } from './WidgetWrapper';
 
 const ResponsiveGridLayout = WidthProvider(Responsive);
@@ -67,7 +64,8 @@ function canAncestorScroll(target: EventTarget | null, deltaY: number): boolean 
 
 export function GridCanvas() {
   const { t } = useI18n();
-  const vp = useViewportSize();
+  const vp = useViewport();
+  const isMobile = vp.isMobile;
   const editMode = useAppStore((s) => s.editMode);
   const setEditMode = useAppStore((s) => s.setEditMode);
   const cleanScreen = useAppStore((s) => s.cleanScreen);
@@ -84,6 +82,7 @@ export function GridCanvas() {
   const mountedDesktopRef = useRef<string | null>(null);
   const wheelAccRef = useRef(0);
   const lastSwitchAtRef = useRef(0);
+  const touchSwipeRef = useRef<{ x: number; y: number } | null>(null);
 
   const rootWidgets = useMemo(
     () => Object.values(widgets).filter((w) => !w.parentGroupId),
@@ -96,6 +95,7 @@ export function GridCanvas() {
       lg: theme.gridCols,
       md: Math.min(10, theme.gridCols),
       sm: Math.min(6, theme.gridCols),
+      xs: 4,
     }),
     [theme.gridCols],
   );
@@ -115,6 +115,7 @@ export function GridCanvas() {
       lg: patchBreakpoint(layouts.lg),
       md: patchBreakpoint(layouts.md),
       sm: patchBreakpoint(layouts.sm),
+      xs: patchBreakpoint(layouts.xs),
     };
   }, [layouts, widgets]);
 
@@ -188,7 +189,7 @@ export function GridCanvas() {
       const patch: Partial<Record<BreakpointKey, GridItemLayout[]>> = {};
       let changed = false;
 
-      for (const bp of ['lg', 'md', 'sm'] as BreakpointKey[]) {
+      for (const bp of ['lg', 'md', 'sm', 'xs'] as BreakpointKey[]) {
         const nextRaw = allLayouts[bp];
         if (!nextRaw) continue;
         const nextItems = toGridItems(nextRaw);
@@ -210,12 +211,55 @@ export function GridCanvas() {
   const effectiveBarSize = clampSidebarSize(sidebar.widthPx, sidebar.position, vp.width, vp.height);
   const barOffset = !cleanScreen && sidebarExpanded ? effectiveBarSize + 16 : 20;
 
-  const mainPaddingStyle = {
-    paddingLeft: !cleanScreen && sidebarExpanded && sidebar.position === 'left' ? barOffset : 20,
-    paddingRight: !cleanScreen && sidebarExpanded && sidebar.position === 'right' ? barOffset : 20,
-    paddingTop: !cleanScreen && sidebarExpanded && sidebar.position === 'top' ? barOffset : 24,
-    paddingBottom:
-      !cleanScreen && sidebarExpanded && sidebar.position === 'bottom' ? effectiveBarSize + 36 : 40,
+  const mainPaddingStyle = isMobile
+    ? {
+        paddingLeft: 12,
+        paddingRight: 12,
+        paddingTop: 16,
+        paddingBottom:
+          !cleanScreen && sidebarExpanded
+            ? 'calc(76px + env(safe-area-inset-bottom, 0px))'
+            : 'calc(28px + env(safe-area-inset-bottom, 0px))',
+      }
+    : {
+        paddingLeft: !cleanScreen && sidebarExpanded && sidebar.position === 'left' ? barOffset : 20,
+        paddingRight:
+          !cleanScreen && sidebarExpanded && sidebar.position === 'right' ? barOffset : 20,
+        paddingTop: !cleanScreen && sidebarExpanded && sidebar.position === 'top' ? barOffset : 24,
+        paddingBottom:
+          !cleanScreen && sidebarExpanded && sidebar.position === 'bottom'
+            ? effectiveBarSize + 36
+            : 40,
+      };
+
+  const handleTouchStart = (event: React.TouchEvent<HTMLElement>) => {
+    if (editMode || cleanScreen || event.touches.length !== 1) {
+      touchSwipeRef.current = null;
+      return;
+    }
+    if (document.querySelector('[role="dialog"], [role="menu"]')) {
+      touchSwipeRef.current = null;
+      return;
+    }
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('input, textarea, select, [data-workspace-sidebar]')) {
+      touchSwipeRef.current = null;
+      return;
+    }
+    const touch = event.touches[0];
+    touchSwipeRef.current = { x: touch.clientX, y: touch.clientY };
+  };
+
+  const handleTouchEnd = (event: React.TouchEvent<HTMLElement>) => {
+    const start = touchSwipeRef.current;
+    touchSwipeRef.current = null;
+    if (!start || editMode || cleanScreen || event.changedTouches.length !== 1) return;
+    const touch = event.changedTouches[0];
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (Math.abs(dx) >= 56 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      stepDesktop(dx < 0 ? 1 : -1);
+    }
   };
 
   return (
@@ -223,8 +267,10 @@ export function GridCanvas() {
       aria-hidden={cleanScreen}
       data-clean-surface={cleanScreen ? 'true' : undefined}
       style={mainPaddingStyle}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
       className={cn(
-        'relative z-10 mx-auto min-h-screen w-full max-w-[1680px] transition-all duration-300',
+        'relative z-10 mx-auto min-h-[100dvh] w-full max-w-[1680px] transition-all duration-300',
         cleanScreen ? 'pointer-events-none scale-[0.985] opacity-0' : 'scale-100 opacity-100',
         editMode && 'edit-mode-active',
       )}
@@ -254,8 +300,12 @@ export function GridCanvas() {
 
       <motion.div
         key={activeDesktopId}
-        initial={{ opacity: 0, y: desktopTransitionDir * 24 }}
-        animate={{ opacity: 1, y: 0 }}
+        initial={
+          isMobile
+            ? { opacity: 0, x: desktopTransitionDir * 28 }
+            : { opacity: 0, y: desktopTransitionDir * 24 }
+        }
+        animate={{ opacity: 1, x: 0, y: 0 }}
         transition={{ duration: 0.22, ease: 'easeOut' }}
       >
         {totalItems === 0 ? (
@@ -265,12 +315,12 @@ export function GridCanvas() {
           </div>
         ) : (
           <ResponsiveGridLayout
-            className="layout min-h-[calc(100vh-112px)]"
+            className="layout min-h-[calc(100dvh-112px)]"
             layouts={effectiveLayouts}
-            breakpoints={{ lg: 1200, md: 900, sm: 0 }}
+            breakpoints={{ lg: 1200, md: 900, sm: 640, xs: 0 }}
             cols={cols}
-            rowHeight={theme.rowHeight}
-            margin={[theme.gap, theme.gap]}
+            rowHeight={isMobile ? Math.max(68, Math.min(theme.rowHeight, 84)) : theme.rowHeight}
+            margin={isMobile ? [10, 12] : [theme.gap, theme.gap]}
             containerPadding={[0, 0]}
             isDraggable={editMode}
             isResizable={editMode}

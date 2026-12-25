@@ -15,6 +15,7 @@
 - **零侵入组件插件规范（`WIDGET_API_VERSION = 1`）**：支持 `card`（卡片）与 `frameless`（无外框）异构形态，`src/widgets/*/index.ts` 自动发现、契约校验、配置逐字段容错修复与单组件崩溃隔离。
 - **本地数据完全可控**：支持 YAML / JSON 双向导入导出与 Zod 校验，可选内联本地壁纸（基于 IndexedDB 大文件存储）。
 - **严格中英文双语**：内置完整中英文词典，并通过自动化测试强制校验键一致性与零混杂。
+- **平台级手机浏览器适配**：`< 640px` 自动切换为 4 列 `xs` 移动网格，导航栏自动下沉为底部 Dock 并内置一键操作菜单，支持左右滑动切换桌面、触控拖拽排序（`TouchSensor`）以及 `100dvh` + 刘海/底部安全区适配。
 
 ### 内置组件
 
@@ -90,6 +91,7 @@ export const pomodoroWidgetDefinition = defineWidget({
   icon: Timer,
   surface: 'card', // 或 'frameless'
   defaultSize: { w: 4, h: 2 },
+  mobileSize: { w: 4, h: 2 },
   minSize: { w: 2, h: 2 },
   configSchema: PomodoroSchema,
   defaultConfig: { minutes: 25 },

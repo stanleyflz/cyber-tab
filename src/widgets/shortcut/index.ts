@@ -21,6 +21,7 @@ export const shortcutWidgetDefinition = defineWidget<ShortcutConfig>({
   resizable: false,
   supportsCardAppearance: false,
   defaultSize: { w: 1, h: 1 },
+  mobileSize: { w: 1, h: 1 },
   minSize: { w: 1, h: 1 },
   maxSize: { w: 6, h: 4 },
   configSchema: ShortcutConfigSchema,

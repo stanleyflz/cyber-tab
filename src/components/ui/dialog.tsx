@@ -88,6 +88,7 @@ export const DialogContent = React.forwardRef<
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     onPointerDown?.(event);
     if (!draggable || event.button !== 0 || event.defaultPrevented) return;
+    if (typeof window !== 'undefined' && window.innerWidth < 640) return;
     const target = event.target as HTMLElement | null;
     if (!target) return;
     if (!target.closest('[data-dialog-drag-handle]')) return;
@@ -136,7 +137,7 @@ export const DialogContent = React.forwardRef<
           top: offset.y === 0 ? '50%' : `calc(50% + ${offset.y}px)`,
         }}
         className={cn(
-          'fixed left-[50%] top-[50%] z-50 grid w-[calc(100%-2rem)] max-w-2xl translate-x-[-50%] translate-y-[-50%] gap-4 rounded-2xl border border-white/15 bg-slate-950/90 p-5 text-slate-100 shadow-2xl backdrop-blur-xl duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',
+          'fixed left-[50%] top-[50%] z-50 grid max-h-[88dvh] w-[calc(100%-1.5rem)] max-w-2xl translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto rounded-2xl border border-white/15 bg-slate-950/90 p-4 text-slate-100 shadow-2xl backdrop-blur-xl duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 sm:w-[calc(100%-2rem)] sm:p-5',
           className,
         )}
         {...props}

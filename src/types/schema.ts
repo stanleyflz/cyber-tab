@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const CURRENT_SCHEMA_VERSION = 2;
+export const CURRENT_SCHEMA_VERSION = 3;
 
 export const LocaleSchema = z.enum(['zh', 'en']);
 export type Locale = z.infer<typeof LocaleSchema>;
@@ -87,13 +87,14 @@ export const GridItemLayoutSchema = z.object({
 });
 export type GridItemLayout = z.infer<typeof GridItemLayoutSchema>;
 
-export const BreakpointKeySchema = z.enum(['lg', 'md', 'sm']);
+export const BreakpointKeySchema = z.enum(['lg', 'md', 'sm', 'xs']);
 export type BreakpointKey = z.infer<typeof BreakpointKeySchema>;
 
 export const BreakpointsSchema = z.object({
   lg: z.array(GridItemLayoutSchema).default([]),
   md: z.array(GridItemLayoutSchema).default([]),
   sm: z.array(GridItemLayoutSchema).default([]),
+  xs: z.array(GridItemLayoutSchema).default([]),
 });
 export type BreakpointsLayout = z.infer<typeof BreakpointsSchema>;
 

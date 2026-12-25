@@ -46,6 +46,7 @@ export const en: Messages = {
     nameRequired: 'Please enter a name',
     collapse: 'Collapse bar',
     expand: 'Expand bar',
+    mobileMenu: 'More actions',
     resizeHint: 'Drag to resize',
   },
   canvas: {

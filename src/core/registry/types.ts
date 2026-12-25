@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react';
 import type { ComponentType } from 'react';
 import type { z } from 'zod';
 import type { Messages } from '@/core/i18n';
+import type { ViewportMode } from '@/lib/viewport';
 import type { AccentColor, GlassMode, Locale, WidgetAppearance } from '@/types/schema';
 
 export const WIDGET_API_VERSION = 1;
@@ -44,6 +45,9 @@ export interface WidgetRenderProps<TConfig = Record<string, unknown>> {
   locale: Locale;
   editMode: boolean;
   embedded: boolean;
+  viewport: ViewportMode;
+  isMobile: boolean;
+  isTouch: boolean;
   gridSize: WidgetSize;
   updateConfig: (partial: Partial<TConfig>) => void;
   resizeWidget: (w: number, h: number) => void;
@@ -76,6 +80,8 @@ export interface WidgetDefinition<TConfig = Record<string, unknown>> {
   order?: number;
   icon: LucideIcon;
   defaultSize: WidgetSize;
+  /** Optional default size on the 4-column mobile (`xs`) grid (1 <= w <= 4). */
+  mobileSize?: WidgetSize;
   minSize?: WidgetSize;
   maxSize?: WidgetSize;
   surface?: WidgetSurfaceMode;

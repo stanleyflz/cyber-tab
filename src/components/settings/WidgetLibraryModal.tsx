@@ -82,7 +82,7 @@ export function WidgetLibraryModal() {
             value={category}
             onValueChange={(value) => setCategory(value as WidgetCategory | 'all')}
           >
-            <TabsList className="flex-wrap">
+            <TabsList className="scrollbar-none max-w-full flex-nowrap overflow-x-auto sm:flex-wrap">
               {categories.map((cat) => (
                 <TabsTrigger key={cat} value={cat}>
                   {t.categories[cat]}

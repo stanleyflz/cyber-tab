@@ -175,6 +175,13 @@ function createHomeDesktop(): DesktopSpace {
         { i: newsId, x: 0, y: 8, w: 6, h: 5, minW: 3, minH: 3 },
         { i: worldGroupId, x: 0, y: 13, w: 6, h: 4, minW: 3, minH: 2 },
       ],
+      xs: [
+        { i: mainClockId, x: 0, y: 0, w: 4, h: 3, minW: 2, minH: 2 },
+        { i: searchId, x: 0, y: 3, w: 4, h: 2, minW: 2, minH: 2 },
+        { i: iconGridId, x: 0, y: 5, w: 4, h: 3, minW: 2, minH: 2 },
+        { i: newsId, x: 0, y: 8, w: 4, h: 5, minW: 2, minH: 3 },
+        { i: worldGroupId, x: 0, y: 13, w: 4, h: 4, minW: 2, minH: 2 },
+      ],
     },
   };
 }
@@ -242,6 +249,10 @@ function createDevDesktop(): DesktopSpace {
       sm: [
         { i: iconsId, x: 0, y: 0, w: 6, h: 4, minW: 3, minH: 2 },
         { i: newsId, x: 0, y: 4, w: 6, h: 6, minW: 3, minH: 3 },
+      ],
+      xs: [
+        { i: iconsId, x: 0, y: 0, w: 4, h: 4, minW: 2, minH: 2 },
+        { i: newsId, x: 0, y: 4, w: 4, h: 6, minW: 2, minH: 3 },
       ],
     },
   };
@@ -312,6 +323,10 @@ function createAiDesktop(): DesktopSpace {
         { i: searchId, x: 0, y: 1, w: 6, h: 2, minW: 3, minH: 2 },
         { i: iconsId, x: 0, y: 3, w: 6, h: 4, minW: 3, minH: 2 },
       ],
+      xs: [
+        { i: searchId, x: 0, y: 0, w: 4, h: 2, minW: 2, minH: 2 },
+        { i: iconsId, x: 0, y: 2, w: 4, h: 4, minW: 2, minH: 2 },
+      ],
     },
   };
 }
@@ -379,6 +394,10 @@ function createFunDesktop(): DesktopSpace {
       sm: [
         { i: clockId, x: 0, y: 1, w: 6, h: 3, minW: 3, minH: 2 },
         { i: iconsId, x: 0, y: 4, w: 6, h: 4, minW: 3, minH: 2 },
+      ],
+      xs: [
+        { i: clockId, x: 0, y: 0, w: 4, h: 3, minW: 2, minH: 2 },
+        { i: iconsId, x: 0, y: 3, w: 4, h: 4, minW: 2, minH: 2 },
       ],
     },
   };
@@ -503,23 +522,26 @@ function appendToLayouts(
   minSize: { w: number; h: number },
   gridCols: number,
   maxSize?: { w: number; h: number },
+  mobileSize?: { w: number; h: number },
 ): void {
   const specs: Array<{ bp: BreakpointKey; cols: number }> = [
     { bp: 'lg', cols: gridCols },
     { bp: 'md', cols: Math.min(10, gridCols) },
     { bp: 'sm', cols: Math.min(6, gridCols) },
+    { bp: 'xs', cols: 4 },
   ];
 
   for (const { bp, cols } of specs) {
-    const w = Math.min(size.w, cols);
-    const minW = Math.min(minSize.w, cols);
+    const targetSize = bp === 'xs' && mobileSize ? mobileSize : size;
+    const w = Math.min(targetSize.w, cols);
+    const minW = bp === 'xs' ? Math.min(w, minSize.w, cols) : Math.min(minSize.w, cols);
     const maxW = maxSize ? Math.min(maxSize.w, cols) : undefined;
     layouts[bp].push({
       i: id,
       x: 0,
       y: findBottomY(layouts[bp]),
       w,
-      h: size.h,
+      h: targetSize.h,
       minW,
       minH: minSize.h,
       maxW,
@@ -532,6 +554,7 @@ function removeFromLayouts(layouts: BreakpointsLayout, id: string): void {
   layouts.lg = layouts.lg.filter((item) => item.i !== id);
   layouts.md = layouts.md.filter((item) => item.i !== id);
   layouts.sm = layouts.sm.filter((item) => item.i !== id);
+  layouts.xs = layouts.xs.filter((item) => item.i !== id);
 }
 
 function clonePlain<T>(value: T): T {
@@ -729,6 +752,7 @@ export const useAppStore = create<AppStore>()(
             lg: [{ i: gridId, x: 2, y: 1, w: 8, h: 3, minW: 3, minH: 2 }],
             md: [{ i: gridId, x: 1, y: 1, w: 8, h: 3, minW: 3, minH: 2 }],
             sm: [{ i: gridId, x: 0, y: 1, w: 6, h: 3, minW: 3, minH: 2 }],
+            xs: [{ i: gridId, x: 0, y: 0, w: 4, h: 3, minW: 2, minH: 2 }],
           },
         };
 
@@ -816,7 +840,7 @@ export const useAppStore = create<AppStore>()(
             if (state.groups[resolvedGroupId].collapsed) {
               state.groups[resolvedGroupId].collapsed = false;
               const expandedH = Math.max(2, state.groups[resolvedGroupId].expandedHeight);
-              for (const bp of ['lg', 'md', 'sm'] as BreakpointKey[]) {
+              for (const bp of ['lg', 'md', 'sm', 'xs'] as BreakpointKey[]) {
                 const entry = state.layouts[bp].find((item) => item.i === resolvedGroupId);
                 if (entry) {
                   entry.h = expandedH;
@@ -832,6 +856,7 @@ export const useAppStore = create<AppStore>()(
               def.minSize ?? { w: 2, h: 2 },
               state.theme.gridCols,
               def.maxSize,
+              def.mobileSize,
             );
           }
           syncActiveDesktop(state);
@@ -912,7 +937,7 @@ export const useAppStore = create<AppStore>()(
           if (targetGroup.collapsed) {
             targetGroup.collapsed = false;
             const expandedH = Math.max(2, targetGroup.expandedHeight);
-            for (const bp of ['lg', 'md', 'sm'] as BreakpointKey[]) {
+            for (const bp of ['lg', 'md', 'sm', 'xs'] as BreakpointKey[]) {
               const entry = state.layouts[bp].find((item) => item.i === groupId);
               if (entry) {
                 entry.h = expandedH;
@@ -941,6 +966,7 @@ export const useAppStore = create<AppStore>()(
             def?.minSize ?? { w: 2, h: 2 },
             state.theme.gridCols,
             def?.maxSize,
+            def?.mobileSize,
           );
           syncActiveDesktop(state);
         }),
@@ -1006,7 +1032,7 @@ export const useAppStore = create<AppStore>()(
               group.expandedHeight = lgItem.h;
             }
             group.collapsed = true;
-            for (const bp of ['lg', 'md', 'sm'] as BreakpointKey[]) {
+            for (const bp of ['lg', 'md', 'sm', 'xs'] as BreakpointKey[]) {
               const item = state.layouts[bp].find((entry) => entry.i === groupId);
               if (item) {
                 item.h = 1;
@@ -1016,7 +1042,7 @@ export const useAppStore = create<AppStore>()(
           } else {
             group.collapsed = false;
             const restoreH = Math.max(2, group.expandedHeight);
-            for (const bp of ['lg', 'md', 'sm'] as BreakpointKey[]) {
+            for (const bp of ['lg', 'md', 'sm', 'xs'] as BreakpointKey[]) {
               const item = state.layouts[bp].find((entry) => entry.i === groupId);
               if (item) {
                 item.h = restoreH;
@@ -1060,7 +1086,7 @@ export const useAppStore = create<AppStore>()(
 
       updateLayouts: (allLayouts) =>
         set((state) => {
-          for (const bp of ['lg', 'md', 'sm'] as BreakpointKey[]) {
+          for (const bp of ['lg', 'md', 'sm', 'xs'] as BreakpointKey[]) {
             const incoming = allLayouts[bp];
             if (!incoming) continue;
             state.layouts[bp] = incoming.map((item) => {
@@ -1103,9 +1129,10 @@ export const useAppStore = create<AppStore>()(
             lg: state.theme.gridCols,
             md: Math.min(10, state.theme.gridCols),
             sm: Math.min(6, state.theme.gridCols),
+            xs: 4,
           };
           let changed = false;
-          for (const bp of ['lg', 'md', 'sm'] as BreakpointKey[]) {
+          for (const bp of ['lg', 'md', 'sm', 'xs'] as BreakpointKey[]) {
             const cols = colsMap[bp];
             const item = state.layouts[bp].find((entry) => entry.i === widgetId);
             if (!item) continue;

@@ -115,6 +115,11 @@ export function validateWidgetDefinition(input: unknown): WidgetValidationResult
         errors.push('Widget "maxSize" cannot be smaller than "defaultSize".');
       }
     }
+    if (input.mobileSize !== undefined) {
+      if (!isValidSize(input.mobileSize) || input.mobileSize.w > 4) {
+        errors.push('Widget "mobileSize" must have integer 1 <= w <= 4 and h >= 1.');
+      }
+    }
   }
 
   if (
@@ -148,6 +153,10 @@ export function validateWidgetDefinition(input: unknown): WidgetValidationResult
     apiVersion: raw.apiVersion ?? WIDGET_API_VERSION,
     version: raw.version ?? '1.0.0',
     order: raw.order ?? 100,
+    mobileSize: raw.mobileSize ?? {
+      w: Math.min(raw.defaultSize.w, 4),
+      h: raw.defaultSize.h,
+    },
     surface,
     editChrome: raw.editChrome ?? (surface === 'frameless' ? 'minimal' : 'header'),
     resizable: raw.resizable ?? true,

@@ -28,7 +28,7 @@ function FlipDigitCard({
     <div
       className={cn(
         'relative flex items-center justify-center overflow-hidden rounded-2xl border border-white/20 bg-slate-900/75 font-mono font-semibold tabular-nums text-slate-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_10px_24px_rgba(0,0,0,0.28)] backdrop-blur-md',
-        embedded ? 'h-14 w-14 text-2xl' : 'h-20 w-20 text-4xl sm:h-24 sm:w-24 sm:text-5xl',
+        embedded ? 'h-14 w-14 text-2xl' : 'h-14 w-14 text-2xl sm:h-20 sm:w-20 sm:text-4xl md:h-24 md:w-24 md:text-5xl',
       )}
     >
       <span
@@ -124,7 +124,7 @@ export function ClockWidget({ config, accentColor, embedded }: WidgetRenderProps
         <div
           className={cn(
             'flex items-baseline font-sans font-light tabular-nums tracking-tight drop-shadow-[0_4px_24px_rgba(0,0,0,0.28)]',
-            embedded ? 'text-4xl' : 'text-6xl sm:text-7xl lg:text-8xl',
+            embedded ? 'text-4xl' : 'text-5xl sm:text-7xl lg:text-8xl',
           )}
         >
           <span>{formatted.hours}</span>

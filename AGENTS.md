@@ -86,6 +86,7 @@ Any plugin conforming to the SDK contract can be dropped into `src/widgets/<keba
 | `category` | One of `'time' \| 'search' \| 'navigation' \| 'feed' \| 'productivity' \| 'system'` |
 | `icon` | Valid React/Lucide icon component |
 | `defaultSize` | `{ w, h }` integers `>= 1` |
+| `mobileSize` | Optional `{ w, h }` default size on the 4-column mobile (`xs`) grid (`1 <= w <= 4`, `h >= 1`) |
 | `minSize` / `maxSize` | Optional integers `>= 1` with `minSize <= defaultSize <= maxSize` |
 | `surface` | `'card'` (default, platform draws frosted glass box) or `'frameless'` (renders directly on wallpaper, e.g. icons/dock) |
 | `editChrome` | Optional `'header'` or `'minimal'` (defaults to `'minimal'` for `frameless` — no dashed box, just click-to-edit + corner `×`) |
@@ -94,7 +95,7 @@ Any plugin conforming to the SDK contract can be dropped into `src/widgets/<keba
 | `defaultAppearance` | Optional partial per-widget default opacity/blur/border overrides |
 | `configSchema` | Zod schema validating `TConfig` |
 | `defaultConfig` | **Must pass `configSchema.safeParse(defaultConfig)`** |
-| `Component` | Receives `{ id, config, accentColor, glassMode, locale, editMode, embedded, updateConfig }` |
+| `Component` | Receives `{ id, config, accentColor, glassMode, locale, viewport, isMobile, isTouch, gridSize, editMode, embedded, updateConfig, resizeWidget }` |
 | `ConfigPanel` | Optional settings UI receiving `{ config, locale, onChange }` |
 
 ### 3.2 Minimal Zero-Touch Plugin Template
@@ -150,6 +151,17 @@ No other files need to be modified.
 - **DON'T** mutate global Zustand store state directly from inside a widget; use the injected `updateConfig(partial)` prop.
 - **DON'T** force identical box styling across heterogeneous widgets — pick `surface: 'frameless'` when a widget should float directly on the wallpaper.
 - **DON'T** use `eval`, `new Function`, inline scripts, or `.then()` Promise chains.
+
+### 3.4 Mobile & Responsive Rules (Mandatory for Built-in & External Widgets)
+
+Every built-in and community widget MUST work cleanly in mobile browsers (`< 640px`, 4-column `xs` grid):
+
+- **Declare `mobileSize`**: Set `mobileSize: { w, h }` with `1 <= w <= 4` (e.g. `{ w: 1, h: 1 }` for icons/folders, `{ w: 4, h: 2 }` for bars/docks).
+- **Fluid & overflow-safe layout**: Use `w-full`, `min-w-0`, responsive typography (`sm:` / `md:` steps), and avoid hard-coded pixel widths larger than `280px`.
+- **Touch-accessible controls**: Never hide critical actions solely behind mouse `:hover` or right-click; ensure tapping or Edit Mode (`editMode` click-to-open settings + corner `×`) exposes them cleanly.
+- **Drag & drop sensors**: When using `@dnd-kit`, pair `PointerSensor` with `TouchSensor({ activationConstraint: { delay: 220, tolerance: 6 } })` so vertical scrolling stays smooth.
+- **Respect injected viewport props**: Use `viewport` (`'mobile' | 'tablet' | 'desktop'`), `isMobile`, `isTouch`, and `gridSize` directly instead of duplicating `window.matchMedia` listeners inside widgets.
+- **Dynamic viewport & safe areas**: Full-height modals/sheets must use `100dvh` (not `100vh`) and respect `env(safe-area-inset-*)` (`.pb-safe`, `.pt-safe`).
 
 ---
 

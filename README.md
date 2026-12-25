@@ -15,6 +15,7 @@
 - **Zero-Touch Widget Plugin SDK (`WIDGET_API_VERSION = 1`)**: Heterogeneous plugin architecture (`card` & `frameless` surfaces) with automatic discovery (`src/widgets/*/index.ts`), Zod contract validation, fault-tolerant config repair, and per-widget error boundaries.
 - **100% Local-First Data Control**: Full JSON & YAML import/export with Zod validation and optional embedded local wallpaper blobs (stored in IndexedDB).
 - **Strict Bilingual i18n**: Complete English and Simplified Chinese dictionaries verified by automated tests.
+- **Platform-Level Mobile Browser Support**: Responsive 4-column `xs` grid (`< 640px`), automatic bottom dock with a one-tap mobile action menu, horizontal touch-swipe desktop switching, `TouchSensor` drag-and-drop, and `100dvh` + safe-area adapted drawers and modals.
 
 ### Built-in Widgets
 
@@ -90,6 +91,7 @@ export const pomodoroWidgetDefinition = defineWidget({
   icon: Timer,
   surface: 'card', // or 'frameless'
   defaultSize: { w: 4, h: 2 },
+  mobileSize: { w: 4, h: 2 },
   minSize: { w: 2, h: 2 },
   configSchema: PomodoroSchema,
   defaultConfig: { minutes: 25 },

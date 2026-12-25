@@ -17,6 +17,7 @@ export const searchWidgetDefinition = defineWidget<SearchConfig>({
   category: 'search',
   icon: SearchIcon,
   defaultSize: { w: 8, h: 2 },
+  mobileSize: { w: 4, h: 2 },
   minSize: { w: 4, h: 2 },
   defaultAppearance: {
     opacity: 0,

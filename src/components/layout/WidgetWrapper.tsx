@@ -23,6 +23,7 @@ import { useI18n } from '@/core/i18n';
 import { resolveWidgetMeta, widgetRegistry } from '@/core/registry';
 import { useAppStore } from '@/core/store/useAppStore';
 import { ACCENT_PALETTES, BLUR_MODE_TO_PX, cn, getGlassSurfaceStyle } from '@/lib/utils';
+import { useViewport } from '@/lib/viewport';
 import type { WidgetInstance } from '@/types/schema';
 import { WidgetErrorBoundary } from './WidgetErrorBoundary';
 
@@ -40,6 +41,7 @@ export function WidgetWrapper({
   groupTotal = 1,
 }: WidgetWrapperProps) {
   const { locale, t } = useI18n();
+  const { mode: viewport, isMobile, isTouch } = useViewport();
   const editMode = useAppStore((s) => s.editMode);
   const theme = useAppStore((s) => s.theme);
   const groups = useAppStore((s) => s.groups);
@@ -82,12 +84,15 @@ export function WidgetWrapper({
     [widget.type, widget.config],
   );
   const currentGridSize = useMemo(() => {
-    const entry = layouts.lg.find((item) => item.i === widget.id);
+    const activeLayout = isMobile ? layouts.xs : layouts.lg;
+    const entry = activeLayout.find((item) => item.i === widget.id);
     if (entry) {
       return { w: entry.w, h: entry.h };
     }
-    return definition?.defaultSize ?? { w: 1, h: 1 };
-  }, [layouts.lg, widget.id, definition]);
+    return isMobile
+      ? definition?.mobileSize ?? { w: Math.min(definition?.defaultSize.w ?? 1, 4), h: definition?.defaultSize.h ?? 1 }
+      : definition?.defaultSize ?? { w: 1, h: 1 };
+  }, [isMobile, layouts.lg, layouts.xs, widget.id, definition]);
 
   const groupList = useMemo(() => Object.values(groups), [groups]);
   const availableTargetGroups = useMemo(
@@ -245,6 +250,9 @@ export function WidgetWrapper({
           locale={locale}
           editMode={editMode}
           embedded={embedded}
+          viewport={viewport}
+          isMobile={isMobile}
+          isTouch={isTouch}
           gridSize={currentGridSize}
           updateConfig={(partial) => patchWidgetConfig(widget.id, partial)}
           resizeWidget={(w, h) => resizeWidget(widget.id, w, h)}
@@ -305,7 +313,7 @@ export function WidgetWrapper({
               }}
               title={t.widgetWrapper.deleteWidget}
               aria-label={t.widgetWrapper.deleteWidget}
-              className="absolute -right-1.5 -top-1.5 z-20 flex h-5 w-5 items-center justify-center rounded-full border border-white/25 bg-slate-900/90 text-slate-200 shadow-md transition-all hover:scale-110 hover:border-rose-400/70 hover:bg-rose-500 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300/70"
+              className="absolute -right-1.5 -top-1.5 z-20 flex h-6 w-6 items-center justify-center rounded-full border border-white/25 bg-slate-900/90 text-slate-200 shadow-md transition-all hover:scale-110 hover:border-rose-400/70 hover:bg-rose-500 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300/70 sm:h-5 sm:w-5"
             >
               <X className="h-3 w-3" />
             </button>

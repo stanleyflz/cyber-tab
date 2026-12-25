@@ -44,6 +44,7 @@ export const zh = {
     nameRequired: '请输入分组名称',
     collapse: '收起导航栏',
     expand: '展开导航栏',
+    mobileMenu: '更多操作',
     resizeHint: '拖拽调整宽度',
   },
   canvas: {

@@ -197,7 +197,7 @@ describe('CyberTab core infrastructure', () => {
     };
 
     const migrated = migratePersistedState(legacy, 0);
-    expect(migrated.schemaVersion).toBe(2);
+    expect(migrated.schemaVersion).toBe(3);
     expect(migrated.locale).toBe('zh');
     expect(migrated.desktops).toHaveLength(1);
     expect(migrated.activeDesktopId).toBe('desktop-home');
@@ -373,7 +373,7 @@ describe('CyberTab core infrastructure', () => {
     };
 
     const migrated = migratePersistedState(legacyV1State, 1);
-    expect(migrated.schemaVersion).toBe(2);
+    expect(migrated.schemaVersion).toBe(3);
     expect(migrated.theme.sidebar).toEqual({
       position: 'left',
       defaultExpanded: true,
@@ -478,5 +478,52 @@ describe('CyberTab core infrastructure', () => {
     expect(resizedLg.w).toBe(4);
     expect(resizedLg.h).toBe(2);
     expect(resizedLg.x).toBe(8);
+  });
+
+  it('supports mobile 4-column xs layouts, migration packing, and mobileSize SDK contract', () => {
+    // All built-in plugins expose valid mobileSize within 4 columns
+    for (const def of widgetRegistry.getAll()) {
+      expect(def.mobileSize).toBeDefined();
+      expect(def.mobileSize!.w).toBeGreaterThanOrEqual(1);
+      expect(def.mobileSize!.w).toBeLessThanOrEqual(4);
+      expect(def.mobileSize!.h).toBeGreaterThanOrEqual(1);
+    }
+
+    // Invalid mobileSize.w > 4 is rejected by SDK validator
+    const sample = widgetRegistry.get('shortcut')!;
+    const badMobile = validateWidgetDefinition({ ...sample, mobileSize: { w: 6, h: 1 } });
+    expect(badMobile.ok).toBe(false);
+
+    // Legacy state without layouts.xs migrates cleanly and packs 1x1 items across 4 columns
+    const legacyNoXs = {
+      schemaVersion: 2,
+      wallpaper: { mode: 'gradient' },
+      theme: { gridCols: 12 },
+      widgets: {
+        a: { id: 'a', type: 'shortcut', parentGroupId: null, config: {} },
+        b: { id: 'b', type: 'shortcut', parentGroupId: null, config: {} },
+        c: { id: 'c', type: 'clock', parentGroupId: null, config: {} },
+      },
+      groups: {},
+      layouts: {
+        lg: [
+          { i: 'a', x: 0, y: 0, w: 1, h: 1 },
+          { i: 'b', x: 1, y: 0, w: 1, h: 1 },
+          { i: 'c', x: 2, y: 0, w: 6, h: 3 },
+        ],
+        md: [],
+        sm: [],
+      },
+    };
+    const migrated = migratePersistedState(legacyNoXs, 2);
+    expect(migrated.schemaVersion).toBe(3);
+    expect(migrated.layouts.xs.length).toBe(3);
+    for (const item of migrated.layouts.xs) {
+      expect(item.w).toBeLessThanOrEqual(4);
+      expect(item.x + item.w).toBeLessThanOrEqual(4);
+    }
+    expect(migrated.layouts.xs.find((i) => i.i === 'a')?.x).toBe(0);
+    expect(migrated.layouts.xs.find((i) => i.i === 'b')?.x).toBe(1);
+    expect(migrated.layouts.xs.find((i) => i.i === 'c')?.w).toBe(4);
   });
 });

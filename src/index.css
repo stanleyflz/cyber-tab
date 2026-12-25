@@ -161,6 +161,34 @@ body,
   animation: subtle-colon-pulse 1s steps(1, end) infinite;
 }
 
+html,
+body {
+  min-height: 100dvh;
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.edit-mode-active .cyber-drag-handle {
+  touch-action: none;
+}
+
+@media (max-width: 639px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
 .widget-no-resize > .react-resizable-handle {
   display: none !important;
   pointer-events: none !important;

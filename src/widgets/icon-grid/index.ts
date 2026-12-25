@@ -19,6 +19,7 @@ export const iconGridWidgetDefinition = defineWidget<IconGridConfig>({
   surface: 'frameless',
   supportsCardAppearance: false,
   defaultSize: { w: 8, h: 2 },
+  mobileSize: { w: 4, h: 2 },
   minSize: { w: 3, h: 2 },
   configSchema: IconGridConfigSchema,
   defaultConfig: DEFAULT_ICON_GRID_CONFIG,

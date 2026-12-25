@@ -3,6 +3,7 @@ import {
   DndContext,
   type DragEndEvent,
   PointerSensor,
+  TouchSensor,
   useSensor,
   useSensors,
 } from '@dnd-kit/core';
@@ -15,12 +16,19 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import {
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  EyeOff,
+  FolderPlus,
+  Languages,
+  LayoutGrid,
+  MoreHorizontal,
   Pencil,
   Plus,
+  Settings,
   Trash2,
 } from 'lucide-react';
 import {
@@ -37,9 +45,17 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from '@/components/ui/context-menu';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { useI18n } from '@/core/i18n';
 import { useAppStore } from '@/core/store/useAppStore';
 import { cn, getGlassSurfaceStyle } from '@/lib/utils';
+import { useViewport } from '@/lib/viewport';
 import type { DesktopIconName, DesktopSpace, SidebarPosition } from '@/types/schema';
 import { DesktopGroupEditorPopover } from './DesktopGroupEditorPopover';
 import { DESKTOP_ICONS } from './desktopIcons';
@@ -47,7 +63,6 @@ import {
   clampSidebarSize,
   getPopoverSide,
   resolveSidebarConfig,
-  useViewportSize,
 } from './sidebarMetrics';
 
 interface SortableSidebarItemProps {
@@ -172,8 +187,9 @@ function SortableSidebarItem({
 }
 
 export function WorkspaceSidebar() {
-  const { t } = useI18n();
-  const vp = useViewportSize();
+  const { locale, setLocale, t } = useI18n();
+  const vp = useViewport();
+  const isMobile = vp.isMobile;
   const desktops = useAppStore((s) => s.desktops);
   const activeDesktopId = useAppStore((s) => s.activeDesktopId);
   const cleanScreen = useAppStore((s) => s.cleanScreen);
@@ -188,6 +204,12 @@ export function WorkspaceSidebar() {
   const reorderDesktops = useAppStore((s) => s.reorderDesktops);
   const toggleSidebarExpanded = useAppStore((s) => s.toggleSidebarExpanded);
   const updateSidebar = useAppStore((s) => s.updateSidebar);
+  const openWidgetLibrary = useAppStore((s) => s.openWidgetLibrary);
+  const addGroup = useAppStore((s) => s.addGroup);
+  const toggleEditMode = useAppStore((s) => s.toggleEditMode);
+  const setEditMode = useAppStore((s) => s.setEditMode);
+  const setCleanScreen = useAppStore((s) => s.setCleanScreen);
+  const setCanvasSettingsOpen = useAppStore((s) => s.setCanvasSettingsOpen);
 
   const [addOpen, setAddOpen] = useState(false);
   const [editingDesktop, setEditingDesktop] = useState<DesktopSpace | null>(null);
@@ -196,14 +218,19 @@ export function WorkspaceSidebar() {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   const sidebar = resolveSidebarConfig(theme.sidebar);
-  const position: SidebarPosition = sidebar.position;
+  const position: SidebarPosition = isMobile ? 'bottom' : sidebar.position;
   const isHorizontal = position === 'top' || position === 'bottom';
-  const effectiveSize = clampSidebarSize(sidebar.widthPx, position, vp.width, vp.height);
+  const effectiveSize = isMobile
+    ? 58
+    : clampSidebarSize(sidebar.widthPx, position, vp.width, vp.height);
   const popoverSide = getPopoverSide(position);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: { distance: 6 },
+    }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 220, tolerance: 6 },
     }),
   );
 
@@ -411,7 +438,12 @@ export function WorkspaceSidebar() {
         WebkitBackdropFilter: glass.WebkitBackdropFilter,
         borderColor: glass.borderColor,
         width: isHorizontal ? undefined : effectiveSize,
-        height: isHorizontal ? effectiveSize : undefined,
+        height: isHorizontal
+          ? isMobile
+            ? `calc(${effectiveSize}px + env(safe-area-inset-bottom, 0px))`
+            : effectiveSize
+          : undefined,
+        paddingBottom: isMobile ? 'env(safe-area-inset-bottom, 0px)' : undefined,
       }}
       className={cn(
         'fixed z-30 flex items-center select-none',
@@ -488,26 +520,99 @@ export function WorkspaceSidebar() {
         </div>
       </div>
 
-      {/* Collapse button docked at end of bar */}
-      <button
-        type="button"
-        data-workspace-sidebar="true"
-        onClick={toggleSidebarExpanded}
-        title={t.sidebar.collapse}
-        aria-label={t.sidebar.collapse}
-        className={cn(
-          'flex shrink-0 items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/40',
-          isHorizontal ? 'h-full w-10 border-l' : 'h-10 w-full border-t',
-          glass.isLight
-            ? 'border-slate-900/10 text-slate-600 hover:bg-slate-900/8 hover:text-slate-950'
-            : 'border-white/10 text-slate-400 hover:bg-white/[0.08] hover:text-white',
-        )}
-      >
-        <CollapseIcon className="h-4 w-4" />
-      </button>
+      {/* Mobile 1-tap action menu replacing desktop canvas right-click */}
+      {isMobile ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              title={t.sidebar.mobileMenu}
+              aria-label={t.sidebar.mobileMenu}
+              className={cn(
+                'flex h-full w-11 shrink-0 items-center justify-center border-l transition-colors focus-visible:outline-none',
+                glass.isLight
+                  ? 'border-slate-900/10 text-slate-700 hover:bg-slate-900/8'
+                  : 'border-white/10 text-slate-200 hover:bg-white/[0.08]',
+              )}
+            >
+              <MoreHorizontal className="h-5 w-5" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side="top" align="end" className="mb-2 w-48">
+            <DropdownMenuItem onClick={() => openWidgetLibrary(null)}>
+              <Plus className="h-3.5 w-3.5 text-sky-300" />
+              <span>{t.contextMenu.addWidget}</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => {
+                addGroup(t.contextMenu.newGroupDefault);
+                setEditMode(true);
+                toast.success(t.contextMenu.newGroupCreated);
+              }}
+            >
+              <FolderPlus className="h-3.5 w-3.5 text-slate-300" />
+              <span>{t.contextMenu.newGroup}</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={toggleEditMode}>
+              {editMode ? (
+                <Check className="h-3.5 w-3.5 text-sky-300" />
+              ) : (
+                <LayoutGrid className="h-3.5 w-3.5 text-slate-300" />
+              )}
+              <span>{editMode ? t.contextMenu.finishEdit : t.contextMenu.editCanvas}</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => {
+                setCleanScreen(true);
+                toast(t.contextMenu.cleanScreenHint);
+              }}
+            >
+              <EyeOff className="h-3.5 w-3.5 text-slate-300" />
+              <span>{t.contextMenu.cleanScreen}</span>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onClick={() => setLocale(locale === 'zh' ? 'en' : 'zh')}
+              className="justify-between"
+            >
+              <span className="flex items-center gap-2">
+                <Languages className="h-3.5 w-3.5 text-slate-300" />
+                <span>{t.contextMenu.switchLanguage}</span>
+              </span>
+              <span className="rounded border border-white/15 bg-white/10 px-1.5 py-0.5 text-[10px]">
+                {locale === 'zh' ? 'EN' : '中'}
+              </span>
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setCanvasSettingsOpen(true)}>
+              <Settings className="h-3.5 w-3.5 text-slate-300" />
+              <span>{t.contextMenu.settings}</span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : null}
 
-      {/* Edit-mode inner edge resize handle (min 56px, max 1/8 of screen) */}
-      {editMode ? (
+      {/* Collapse button docked at end of bar */}
+      {!isMobile ? (
+        <button
+          type="button"
+          data-workspace-sidebar="true"
+          onClick={toggleSidebarExpanded}
+          title={t.sidebar.collapse}
+          aria-label={t.sidebar.collapse}
+          className={cn(
+            'flex shrink-0 items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/40',
+            isHorizontal ? 'h-full w-10 border-l' : 'h-10 w-full border-t',
+            glass.isLight
+              ? 'border-slate-900/10 text-slate-600 hover:bg-slate-900/8 hover:text-slate-950'
+              : 'border-white/10 text-slate-400 hover:bg-white/[0.08] hover:text-white',
+          )}
+        >
+          <CollapseIcon className="h-4 w-4" />
+        </button>
+      ) : null}
+
+      {/* Edit-mode inner edge resize handle (desktop/tablet only, min 56px, max 1/8 of screen) */}
+      {editMode && !isMobile ? (
         <div
           role="separator"
           aria-label={t.sidebar.resizeHint}

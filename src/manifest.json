@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "CyberTab — 科技感起始页",
+  "name": "CyberTab",
   "short_name": "CyberTab",
   "version": "1.0.0",
-  "description": "高可扩展、本地数据完全可控的暗黑毛玻璃科技感浏览器新标签页。",
+  "description": "高可扩展、本地数据完全可控的毛玻璃浏览器新标签页。",
   "chrome_url_overrides": {
     "newtab": "index.html"
   },

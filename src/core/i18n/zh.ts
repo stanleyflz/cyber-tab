@@ -1,6 +1,6 @@
 export const zh = {
   app: {
-    title: '新标签页',
+    title: 'CyberTab',
     recoveryTitle: '系统恢复模式',
     recoveryDesc: '应用遇到了未预期的异常：',
     tryRecover: '尝试恢复',
@@ -264,7 +264,7 @@ export const zh = {
     resetBtn: '重置为默认画布',
     resetConfirmBtn: '再次点击确认重置全部画布与组件',
     resetSuccess: '已重置为默认画布',
-    aboutAppName: '新标签页工作台',
+    aboutAppName: 'CyberTab',
     aboutVersionLabel: '当前版本',
     aboutPluginsLabel: '已注册组件',
     aboutDesktopsLabel: '桌面数量',

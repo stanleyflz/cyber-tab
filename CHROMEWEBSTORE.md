@@ -5,7 +5,7 @@
 ## Store Listing
 
 **Extension Name** [REQUIRED]
-CyberTab — 科技感起始页
+CyberTab
 
 **Short Description** [REQUIRED]
 可自由拖拽布局的暗黑毛玻璃浏览器新标签页，内置时钟、多引擎搜索、科技资讯与本地 JSON/YAML 导入导出。
@@ -14,7 +14,7 @@ CyberTab — 科技感起始页
 CyberTab replaces your browser's new tab page with a clean, customizable dark workspace designed for clarity and speed.
 
 Key features:
-Freeform responsive grid layout: enter Edit Mode from the bottom-right control bar to drag, resize, group, collapse, and rearrange cards without overlaps.
+Freeform responsive grid layout: right-click empty canvas space and enter Edit Mode to drag, resize, group, collapse, and rearrange cards without overlaps.
 Collapsible group containers: organize related widgets into named groups that can be expanded or folded into a single bar.
 Multi-timezone digital clock: crisp tabular digits with four visual themes, optional seconds, date readout, and a daily progress indicator.
 Custom URL shortcut icons: add direct links to any site with automatic logo detection, smart first-character fallback, customizable icon colors, shapes, and themes.
@@ -26,8 +26,8 @@ Full local data control: export and import your entire layout and settings as hu
 
 How to use:
 1. Open a new tab to view your CyberTab workspace.
-2. Click the layout edit button in the bottom-right corner to drag, resize, add widgets, or create groups.
-3. Click the settings icon to customize wallpapers, blur, dimmer contrast, grid density, or export/import backups.
+2. Right-click empty canvas space to add widgets, create groups, enter Edit Mode, toggle Clean Screen, or switch language.
+3. Choose Settings from the right-click menu to open the side drawer and customize theme, wallpaper, layout, workspace bar, or export/import backups.
 
 Privacy & permissions:
 All settings, layouts, and uploaded wallpapers stay strictly on your local device. CyberTab does not include analytics, ads, tracking scripts, or remote accounts.

@@ -2,7 +2,7 @@ import type { Messages } from './zh';
 
 export const en: Messages = {
   app: {
-    title: 'New Tab',
+    title: 'CyberTab',
     recoveryTitle: 'System Recovery Mode',
     recoveryDesc: 'The application encountered an unexpected error: ',
     tryRecover: 'Try Again',
@@ -266,7 +266,7 @@ export const en: Messages = {
     resetBtn: 'Reset to Default Canvas',
     resetConfirmBtn: 'Click again to confirm full reset',
     resetSuccess: 'Canvas reset to defaults',
-    aboutAppName: 'CyberTab Workspace',
+    aboutAppName: 'CyberTab',
     aboutVersionLabel: 'Version',
     aboutPluginsLabel: 'Registered Widgets',
     aboutDesktopsLabel: 'Desktops',

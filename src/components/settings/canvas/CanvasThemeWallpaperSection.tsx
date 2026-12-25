@@ -144,7 +144,7 @@ export function CanvasThemeWallpaperSection() {
     const ext = localBlob.type.split('/')[1]?.replace(/[^a-z0-9]/gi, '') || 'png';
     const anchor = document.createElement('a');
     anchor.href = downloadUrl;
-    anchor.download = `wallpaper-${getDateKey()}.${ext}`;
+    anchor.download = `cybertab-wallpaper-${getDateKey()}.${ext}`;
     anchor.click();
     URL.revokeObjectURL(downloadUrl);
     toast.success(t.canvasSettings.downloadedToast);

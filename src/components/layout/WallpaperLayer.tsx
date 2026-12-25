@@ -75,7 +75,7 @@ async function fetchBingDailyWallpaper(
     await setDailyWallpaperCache(`${dateKey}-${mkt}`, entry);
     return entry;
   } catch (error) {
-    console.warn('[NewTab wallpaper] Bing daily wallpaper unavailable, using fallback:', error);
+    console.warn('[CyberTab wallpaper] Bing daily wallpaper unavailable, using fallback:', error);
     return null;
   }
 }

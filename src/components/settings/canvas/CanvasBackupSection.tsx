@@ -79,7 +79,7 @@ export function CanvasBackupSection({ drawerOpen }: CanvasBackupSectionProps) {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `newtab-backup-${getDateKey()}.${ext}`;
+      a.download = `cybertab-backup-${getDateKey()}.${ext}`;
       a.click();
       URL.revokeObjectURL(url);
       toast.success(t.canvasSettings.exportedToast);

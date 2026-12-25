@@ -1,0 +1,19 @@
+# Dependencies & package manager cache
+node_modules/
+.pnpm-store/
+
+# Build & test outputs
+dist/
+coverage/
+.vite/
+
+# OS & editor files
+.DS_Store
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Local environment overrides
+.env
+.env.*
+*.local

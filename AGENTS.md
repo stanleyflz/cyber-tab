@@ -1,0 +1,176 @@
+# AGENTS.md — CyberTab Development & Widget Plugin Guide
+
+This document defines the architecture, engineering rules, dependency policy, and **Widget Plugin SDK contract** for contributors and AI coding agents working in this repository.
+
+---
+
+## 1. Architecture: Platform + Heterogeneous Plugins
+
+CyberTab is a **Manifest V3** Chrome / Edge New Tab extension built around strict separation between:
+
+- **Platform (`src/core/`, `src/components/`, `src/types/`)** — wallpaper engine, frosted-glass theming, multi-desktop workspaces, responsive grid layout (`react-grid-layout`), right-click menu, settings drawers, storage/migration/import-export, i18n, and error isolation.
+- **Widgets (`src/widgets/<kebab-id>/`)** — self-contained, heterogeneous plugins discovered automatically via Vite `import.meta.glob('./*/index.ts', { eager: true })`.
+
+```text
+src/
+├── manifest.json                    # Manifest V3 config
+├── main.tsx                         # App bootstrap & widget registration
+├── App.tsx                          # Root layout & error boundary
+├── types/schema.ts                  # Zod global persisted state schemas
+├── core/
+│   ├── registry/                    # 【Widget SDK】
+│   │   ├── index.ts                 # Public barrel export
+│   │   ├── types.ts                 # WIDGET_API_VERSION, WidgetDefinition, props contracts
+│   │   ├── defineWidget.ts          # defineWidget(), validateWidgetDefinition(), resolveWidgetMeta()
+│   │   └── widgetRegistry.ts        # Runtime registry & fault-tolerant config repair
+│   ├── i18n/                        # Strict ZH/EN dictionaries (zh.ts, en.ts, index.ts)
+│   ├── storage/                     # chrome.storage.local + IndexedDB, migration, JSON/YAML backup
+│   ├── store/useAppStore.ts         # Zustand + Immer + persist (deep Zod merge on hydration)
+│   └── __tests__/core.test.ts       # Core infrastructure, i18n parity & SDK tests
+├── components/
+│   ├── layout/                      # WallpaperLayer, GridCanvas, WidgetWrapper, GroupContainer, sidebar/
+│   ├── settings/
+│   │   ├── WidgetLibraryModal.tsx   # Auto-populated from widgetRegistry
+│   │   ├── canvas/                  # Global settings drawer (2-column frosted-glass layout)
+│   │   └── widget/                  # Per-widget settings modal (separated from canvas settings)
+│   └── ui/                          # Radix UI primitives (shadcn/ui style)
+└── widgets/                         # 【Zero-Touch Auto-Discovered Plugin Hub】
+    ├── index.ts                     # Auto-imports & validates ./<id>/index.ts
+    ├── clock/
+    ├── search/
+    ├── icon-grid/
+    ├── shortcut/
+    └── news/
+```
+
+---
+
+## 2. Dependency & Package Management
+
+- **Package manager**: Use **`pnpm` exclusively** (`packageManager` is pinned in `package.json`). Never commit `package-lock.json` or `yarn.lock`.
+- **Lockfile & builds**: Commit `pnpm-lock.yaml` and `pnpm-workspace.yaml` (`allowBuilds.esbuild: true`).
+- **Node & pnpm engines**: `node >= 20`, `pnpm >= 9`.
+- **React version pin**: Keep `react` and `react-dom` on **`18.3.x`** (do **not** upgrade to React 19 while `react-grid-layout` 1.x depends on `findDOMNode`).
+- **Prefer mature packages** over hand-rolling infrastructure:
+  - Validation & serialization: `zod`, `js-yaml`
+  - Storage: `idb-keyval` (IndexedDB for wallpaper blobs & daily image cache), `chrome.storage.local`
+  - State: `zustand` + `immer`
+  - UI primitives & icons: `@radix-ui/*`, `lucide-react`, `sonner`
+  - Drag & drop / layout: `react-grid-layout`, `@dnd-kit/core`, `@dnd-kit/sortable`
+  - Dates / fetching / motion / errors: `date-fns`, `swr`, `framer-motion`, `react-error-boundary`
+- **Verification commands**:
+  ```bash
+  pnpm typecheck   # tsc --noEmit
+  pnpm test        # vitest run
+  pnpm build       # tsc -b && vite build -> dist/
+  pnpm verify      # typecheck + test + build
+  ```
+  (In offline/restricted environments, `./node_modules/.bin/tsc`, `./node_modules/.bin/vitest`, and `./node_modules/.bin/vite` work directly without network access.)
+
+---
+
+## 3. Widget Plugin SDK Specification (`WIDGET_API_VERSION = 1`)
+
+Any plugin conforming to the SDK contract can be dropped into `src/widgets/<kebab-id>/index.ts` and is **automatically discovered, validated, sorted, and mounted** with zero edits to `src/widgets/index.ts` or platform layout code.
+
+### 3.1 Rules & Required Fields
+
+| Field | Rule |
+| --- | --- |
+| `type` | Required unique kebab-case ID matching `/^[a-z][a-z0-9-]{1,47}$/` |
+| `apiVersion` | Optional integer in `[1, WIDGET_API_VERSION]` (defaults to `1`) |
+| `version` | Optional semantic version string (defaults to `'1.0.0'`) |
+| `order` | Optional ascending display priority in Widget Library (defaults to `100`) |
+| `name`, `description` | Required non-empty fallback strings |
+| `meta` | **Recommended for new/community widgets**: `{ zh: { name, description }, en: { name, description } }` so you never have to edit platform i18n files |
+| `category` | One of `'time' \| 'search' \| 'navigation' \| 'feed' \| 'productivity' \| 'system'` |
+| `icon` | Valid React/Lucide icon component |
+| `defaultSize` | `{ w, h }` integers `>= 1` |
+| `minSize` / `maxSize` | Optional integers `>= 1` with `minSize <= defaultSize <= maxSize` |
+| `surface` | `'card'` (default, platform draws frosted glass box) or `'frameless'` (renders directly on wallpaper, e.g. icons/dock) |
+| `supportsCardAppearance` | Defaults to `surface !== 'frameless'` |
+| `defaultAppearance` | Optional partial per-widget default opacity/blur/border overrides |
+| `configSchema` | Zod schema validating `TConfig` |
+| `defaultConfig` | **Must pass `configSchema.safeParse(defaultConfig)`** |
+| `Component` | Receives `{ id, config, accentColor, glassMode, locale, editMode, embedded, updateConfig }` |
+| `ConfigPanel` | Optional settings UI receiving `{ config, locale, onChange }` |
+
+### 3.2 Minimal Zero-Touch Plugin Template
+
+Create `src/widgets/pomodoro-timer/index.ts`:
+
+```ts
+import { Timer } from 'lucide-react';
+import { z } from 'zod';
+import { defineWidget } from '@/core/registry';
+
+export const PomodoroConfigSchema = z.object({
+  minutes: z.number().int().min(1).max(120).default(25),
+});
+
+export type PomodoroConfig = z.infer<typeof PomodoroConfigSchema>;
+
+export const pomodoroWidgetDefinition = defineWidget<PomodoroConfig>({
+  type: 'pomodoro-timer',
+  version: '1.0.0',
+  order: 60,
+  name: 'Pomodoro Timer',
+  description: 'Minimal focus timer',
+  meta: {
+    zh: { name: '番茄专注钟', description: '极简专注倒计时组件' },
+    en: { name: 'Pomodoro Timer', description: 'Minimal focus timer' },
+  },
+  category: 'productivity',
+  icon: Timer,
+  surface: 'card',
+  defaultSize: { w: 4, h: 2 },
+  minSize: { w: 2, h: 2 },
+  configSchema: PomodoroConfigSchema,
+  defaultConfig: { minutes: 25 },
+  Component: ({ config, locale }) => (
+    <div className="flex h-full items-center justify-center font-mono text-2xl">
+      {config.minutes}:00 {locale === 'zh' ? '专注' : 'Focus'}
+    </div>
+  ),
+});
+
+export default pomodoroWidgetDefinition;
+```
+
+No other files need to be modified.
+
+### 3.3 Plugin Do's & Don'ts
+
+- **DO** wrap definitions with `defineWidget(...)` and export as `default`.
+- **DO** keep all plugin code self-contained inside `src/widgets/<kebab-id>/`.
+- **DO** use `meta: { zh, en }` for third-party/new plugins and respect the injected `locale` and `glassMode` props.
+- **DO** validate external URLs with `isSafeHttpUrl` from `@/lib/utils` before rendering `<img src>` or `<a href>`.
+- **DON'T** mutate global Zustand store state directly from inside a widget; use the injected `updateConfig(partial)` prop.
+- **DON'T** force identical box styling across heterogeneous widgets — pick `surface: 'frameless'` when a widget should float directly on the wallpaper.
+- **DON'T** use `eval`, `new Function`, inline scripts, or `.then()` Promise chains.
+
+---
+
+## 4. Platform Rules & Conventions
+
+### Manifest V3 & Security
+- Strictly use **`async/await`** — avoid `.then()` chains across `src/`.
+- No inline `<script>`, no `eval()`, no `new Function()`.
+- Keep `permissions` and `host_permissions` in `src/manifest.json` strictly scoped.
+- Validate all imported JSON/YAML data, persisted state, and widget configs with **Zod**.
+
+### Strict Bilingual i18n
+- `src/core/i18n/zh.ts` and `src/core/i18n/en.ts` must maintain **100% identical key paths** (enforced by Vitest).
+- `en.ts` must contain **zero Chinese characters** (`[\u4e00-\u9fff]`).
+- `zh.ts` should use natural, pure Chinese copy without stray English technical jargon.
+
+### UI & Styling
+- All scrollbars must remain hidden across platforms (`src/index.css` and `ScrollArea`).
+- Support all 3 glass modes (`dark-frost`, `light-frost`, `crystal`) and respect `theme.glassBlur` / `theme.cardOpacity`.
+- Separate **Canvas Settings** (`src/components/settings/canvas/`) from **Widget Settings** (`src/components/settings/widget/`).
+- No bottom-right floating toolbar; global actions live in `CanvasContextMenu.tsx` (right-click) and the dual-column `CanvasSettingsDrawer.tsx`.
+
+### Zustand Persistence & Schema Migration
+- Always bump `CURRENT_SCHEMA_VERSION` in `src/types/schema.ts` when adding or changing persisted fields.
+- Keep the custom `merge` handler in `src/core/store/useAppStore.ts` calling `migratePersistedState()` so legacy browser storage never crashes on upgrade.
+- Never call `structuredClone()` on Immer draft proxies inside store reducers; use plain cloning helpers (`clonePlain`).

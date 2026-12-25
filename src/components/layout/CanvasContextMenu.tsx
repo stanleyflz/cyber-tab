@@ -1,0 +1,135 @@
+import { Check, Eye, EyeOff, FolderPlus, Languages, LayoutGrid, Plus, Settings } from 'lucide-react';
+import { type ReactNode, useEffect } from 'react';
+import { toast } from 'sonner';
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuTrigger,
+} from '@/components/ui/context-menu';
+import { useI18n } from '@/core/i18n';
+import { useAppStore } from '@/core/store/useAppStore';
+
+interface CanvasContextMenuProps {
+  children: ReactNode;
+}
+
+export function CanvasContextMenu({ children }: CanvasContextMenuProps) {
+  const { locale, setLocale, t } = useI18n();
+  const editMode = useAppStore((s) => s.editMode);
+  const cleanScreen = useAppStore((s) => s.cleanScreen);
+  const toggleEditMode = useAppStore((s) => s.toggleEditMode);
+  const setEditMode = useAppStore((s) => s.setEditMode);
+  const toggleCleanScreen = useAppStore((s) => s.toggleCleanScreen);
+  const setCleanScreen = useAppStore((s) => s.setCleanScreen);
+  const openWidgetLibrary = useAppStore((s) => s.openWidgetLibrary);
+  const addGroup = useAppStore((s) => s.addGroup);
+  const setCanvasSettingsOpen = useAppStore((s) => s.setCanvasSettingsOpen);
+
+  useEffect(() => {
+    if (!cleanScreen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setCleanScreen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [cleanScreen, setCleanScreen]);
+
+  const handleToggleCleanScreen = () => {
+    const entering = !cleanScreen;
+    toggleCleanScreen();
+    if (entering) {
+      toast(t.contextMenu.cleanScreenHint);
+    }
+  };
+
+  const handleAddGroup = () => {
+    addGroup(t.contextMenu.newGroupDefault);
+    setEditMode(true);
+    toast.success(t.contextMenu.newGroupCreated);
+  };
+
+  return (
+    <ContextMenu>
+      <ContextMenuTrigger asChild>
+        <div
+          className="relative min-h-screen w-full"
+          onDoubleClick={(e) => {
+            if (cleanScreen && e.target === e.currentTarget) {
+              setCleanScreen(false);
+            } else if (cleanScreen && (e.target as HTMLElement)?.closest('[data-clean-surface]')) {
+              setCleanScreen(false);
+            }
+          }}
+        >
+          {children}
+
+          {cleanScreen ? (
+            <button
+              type="button"
+              onClick={() => setCleanScreen(false)}
+              className="fixed bottom-5 right-5 z-30 flex items-center gap-1.5 rounded-full border border-white/20 bg-slate-900/50 px-3.5 py-2 text-xs font-medium text-slate-100 opacity-35 backdrop-blur-xl transition-all hover:bg-slate-900/75 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+            >
+              <Eye className="h-3.5 w-3.5" />
+              <span>{t.contextMenu.exitCleanScreen}</span>
+            </button>
+          ) : null}
+        </div>
+      </ContextMenuTrigger>
+
+      <ContextMenuContent className="w-52">
+        <ContextMenuItem onClick={() => openWidgetLibrary(null)}>
+          <Plus className="h-3.5 w-3.5 text-sky-300" />
+          <span>{t.contextMenu.addWidget}</span>
+        </ContextMenuItem>
+
+        <ContextMenuItem onClick={handleAddGroup}>
+          <FolderPlus className="h-3.5 w-3.5 text-slate-300" />
+          <span>{t.contextMenu.newGroup}</span>
+        </ContextMenuItem>
+
+        <ContextMenuItem onClick={toggleEditMode}>
+          {editMode ? (
+            <Check className="h-3.5 w-3.5 text-sky-300" />
+          ) : (
+            <LayoutGrid className="h-3.5 w-3.5 text-slate-300" />
+          )}
+          <span>{editMode ? t.contextMenu.finishEdit : t.contextMenu.editCanvas}</span>
+        </ContextMenuItem>
+
+        <ContextMenuItem onClick={handleToggleCleanScreen}>
+          {cleanScreen ? (
+            <Eye className="h-3.5 w-3.5 text-sky-300" />
+          ) : (
+            <EyeOff className="h-3.5 w-3.5 text-slate-300" />
+          )}
+          <span>{cleanScreen ? t.contextMenu.exitCleanScreen : t.contextMenu.cleanScreen}</span>
+        </ContextMenuItem>
+
+        <ContextMenuSeparator />
+
+        <ContextMenuItem
+          onClick={() => setLocale(locale === 'zh' ? 'en' : 'zh')}
+          className="justify-between"
+        >
+          <span className="flex items-center gap-2">
+            <Languages className="h-3.5 w-3.5 text-slate-300" />
+            <span>{t.contextMenu.switchLanguage}</span>
+          </span>
+          <span className="rounded-md border border-white/15 bg-white/10 px-1.5 py-0.5 text-[10px] font-medium text-slate-200">
+            {locale === 'zh' ? 'EN' : '中'}
+          </span>
+        </ContextMenuItem>
+
+        <ContextMenuItem onClick={() => setCanvasSettingsOpen(true)}>
+          <Settings className="h-3.5 w-3.5 text-slate-300" />
+          <span>{t.contextMenu.settings}</span>
+        </ContextMenuItem>
+      </ContextMenuContent>
+    </ContextMenu>
+  );
+}

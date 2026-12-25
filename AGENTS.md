@@ -39,6 +39,7 @@ src/
     ├── clock/
     ├── search/
     ├── icon-grid/
+    ├── icon-folder/
     ├── shortcut/
     └── news/
 ```
@@ -188,3 +189,13 @@ Every built-in and community widget MUST work cleanly in mobile browsers (`< 640
 - Always bump `CURRENT_SCHEMA_VERSION` in `src/types/schema.ts` when adding or changing persisted fields.
 - Keep the custom `merge` handler in `src/core/store/useAppStore.ts` calling `migratePersistedState()` so legacy browser storage never crashes on upgrade.
 - Never call `structuredClone()` on Immer draft proxies inside store reducers; use plain cloning helpers (`clonePlain`).
+
+---
+
+## 5. Agent Engineering Artifacts & Workflow
+
+Starting with `CT-011`, all AI agents contributing features, bugfixes, or refactors maintain standardized engineering documentation under [`docs/agent/`](./docs/agent/README.md):
+
+- **[`docs/agent/README.md`](./docs/agent/README.md)** — deliverable standards, mandatory verification gate (`tsc --noEmit` + `vitest run` + `vite build` + zero `.then(` check), and branch discipline (`dev` vs `main`).
+- **[`docs/agent/TASK_LOG.md`](./docs/agent/TASK_LOG.md)** — chronological execution ledger (Task ID, Date, Branch/Commit, Scope, Key Files, Verification, Status). Append an entry after **every** completed feature, bugfix, or refactor task.
+- **[`docs/agent/ARCHITECTURE.md`](./docs/agent/ARCHITECTURE.md)** — concise Architecture Decision Records (ADRs). Update whenever platform boundaries, grid geometry, Widget SDK contracts, or persisted schemas change.

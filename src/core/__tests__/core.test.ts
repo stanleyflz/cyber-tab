@@ -2,7 +2,13 @@ import { Timer } from 'lucide-react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { buildBingUhdUrl } from '@/components/layout/WallpaperLayer';
-import { clampSidebarSize, MIN_SIDEBAR_PX } from '@/components/layout/sidebar/sidebarMetrics';
+import {
+  clampSidebarSize,
+  computeDesktopCanvasMaxWidth,
+  computeGridBreakpoints,
+  DESKTOP_TARGET_COL_WIDTH,
+  MIN_SIDEBAR_PX,
+} from '@/components/layout/sidebar/sidebarMetrics';
 import { getMessages } from '@/core/i18n';
 import {
   defineWidget,
@@ -587,5 +593,23 @@ describe('CyberTab core infrastructure', () => {
     expect(upgraded?.fallbackUrl).toBe('https://www.bing.com/th?id=OHR.Legacy_1366x768.jpg');
 
     expect(createDefaultDesktopState().theme.rowHeight).toBe(88);
+  });
+
+  it('caps desktop canvas maxWidth to compact 78px columns while keeping lg breakpoint active', () => {
+    expect(DESKTOP_TARGET_COL_WIDTH).toBe(78);
+
+    const maxWidth = computeDesktopCanvasMaxWidth(12, 16, 108);
+    expect(maxWidth).toBe(1220);
+
+    const bp = computeGridBreakpoints(12, 16);
+    expect(bp).toEqual({ lg: 1080, md: 820, sm: 616, xs: 0 });
+    expect(maxWidth - 108).toBeGreaterThanOrEqual(bp.lg);
+
+    for (const cols of [8, 12, 16, 24]) {
+      const result = computeGridBreakpoints(cols, 16);
+      expect(result.xs).toBeLessThan(result.sm);
+      expect(result.sm).toBeLessThan(result.md);
+      expect(result.md).toBeLessThan(result.lg);
+    }
   });
 });

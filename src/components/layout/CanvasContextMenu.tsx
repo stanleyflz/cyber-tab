@@ -40,16 +40,20 @@ export function CanvasContextMenu({ children }: CanvasContextMenuProps) {
   const blankPressRef = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
-    if (!cleanScreen) return;
+    if (!cleanScreen && !editMode) return;
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key !== 'Escape') return;
+      if (cleanScreen) {
         event.preventDefault();
         setCleanScreen(false);
+      } else if (editMode && !document.querySelector('[role="dialog"], [role="menu"]')) {
+        event.preventDefault();
+        setEditMode(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [cleanScreen, setCleanScreen]);
+  }, [cleanScreen, editMode, setCleanScreen, setEditMode]);
 
   const handleToggleCleanScreen = () => {
     const entering = !cleanScreen;
@@ -78,7 +82,7 @@ export function CanvasContextMenu({ children }: CanvasContextMenuProps) {
             const target = e.target as HTMLElement | null;
             if (
               target?.closest(
-                '[data-widget-root], [data-group-root], [data-workspace-sidebar], [data-edit-banner], [role="dialog"], [role="menu"], [data-radix-popper-content-wrapper], button, a, input, textarea, select',
+                '[data-widget-root], [data-group-root], [data-workspace-sidebar], [role="dialog"], [role="menu"], [data-radix-popper-content-wrapper], button, a, input, textarea, select',
               )
             ) {
               blankPressRef.current = null;

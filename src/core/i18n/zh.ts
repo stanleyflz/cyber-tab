@@ -50,11 +50,6 @@ export const zh = {
     resizeHint: '拖拽调整宽度',
   },
   canvas: {
-    editModeBadge: '编辑模式',
-    editBanner: '拖拽标题移动 · 拖拉右下角调整尺寸 · 可自由摆放',
-    finishEdit: '完成编辑',
-    editSummaryCols: '列网格',
-    editSummaryItems: '个顶层单元',
     emptyTitle: '画布为空',
     emptyDesc: '右键空白处添加组件',
     mergedIntoFolder: '已组合为图标集合',

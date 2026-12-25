@@ -1,5 +1,4 @@
 import { motion } from 'framer-motion';
-import { Check } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type Layout, type Layouts, Responsive, WidthProvider } from 'react-grid-layout';
 import { toast } from 'sonner';
@@ -8,7 +7,12 @@ import { useAppStore } from '@/core/store/useAppStore';
 import { cn } from '@/lib/utils';
 import type { BreakpointKey, GridItemLayout } from '@/types/schema';
 import { GroupContainer } from './GroupContainer';
-import { clampSidebarSize, resolveSidebarConfig } from './sidebar/sidebarMetrics';
+import {
+  clampSidebarSize,
+  computeDesktopCanvasMaxWidth,
+  computeGridBreakpoints,
+  resolveSidebarConfig,
+} from './sidebar/sidebarMetrics';
 import { widgetRegistry } from '@/core/registry';
 import { useViewport } from '@/lib/viewport';
 import { WidgetWrapper } from './WidgetWrapper';
@@ -68,7 +72,6 @@ export function GridCanvas() {
   const vp = useViewport();
   const isMobile = vp.isMobile;
   const editMode = useAppStore((s) => s.editMode);
-  const setEditMode = useAppStore((s) => s.setEditMode);
   const cleanScreen = useAppStore((s) => s.cleanScreen);
   const sidebarExpanded = useAppStore((s) => s.sidebarExpanded);
   const activeDesktopId = useAppStore((s) => s.activeDesktopId);
@@ -103,6 +106,10 @@ export function GridCanvas() {
       xs: 4,
     }),
     [theme.gridCols],
+  );
+  const gridBreakpoints = useMemo(
+    () => computeGridBreakpoints(theme.gridCols, theme.gap),
+    [theme.gridCols, theme.gap],
   );
 
   // Respect widget-level `resizable: false` inside react-grid-layout without mutating persisted state.
@@ -269,6 +276,18 @@ export function GridCanvas() {
             : 40,
       };
 
+  const desktopHorizontalPadding = mainPaddingStyle.paddingLeft + mainPaddingStyle.paddingRight;
+  const mainStyle = isMobile
+    ? mainPaddingStyle
+    : {
+        ...mainPaddingStyle,
+        maxWidth: computeDesktopCanvasMaxWidth(
+          theme.gridCols,
+          theme.gap,
+          desktopHorizontalPadding,
+        ),
+      };
+
   const handleTouchStart = (event: React.TouchEvent<HTMLElement>) => {
     if (editMode || cleanScreen || event.touches.length !== 1) {
       touchSwipeRef.current = null;
@@ -303,39 +322,15 @@ export function GridCanvas() {
     <main
       aria-hidden={cleanScreen}
       data-clean-surface={cleanScreen ? 'true' : undefined}
-      style={mainPaddingStyle}
+      style={mainStyle}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
       className={cn(
         'relative z-10 mx-auto min-h-[100dvh] w-full transition-all duration-300',
-        !isMobile && theme.gridCols <= 12 ? 'max-w-[1360px]' : 'max-w-[1680px]',
         cleanScreen ? 'pointer-events-none scale-[0.985] opacity-0' : 'scale-100 opacity-100',
         editMode && 'edit-mode-active',
       )}
     >
-      {editMode ? (
-        <div
-          data-edit-banner="true"
-          title={t.canvas.editBanner}
-          className="mx-auto mb-3 flex w-fit items-center gap-2.5 rounded-full border border-white/20 bg-slate-900/60 py-1.5 pl-3.5 pr-1.5 text-xs text-slate-100 shadow-lg backdrop-blur-xl"
-        >
-          <span className="h-2 w-2 shrink-0 rounded-full bg-sky-300" />
-          <span className="font-medium">{t.canvas.editModeBadge}</span>
-          <span className="font-mono text-[11px] text-slate-300">
-            {totalItems}
-          </span>
-          <button
-            type="button"
-            onClick={() => setEditMode(false)}
-            title={t.canvas.finishEdit}
-            aria-label={t.canvas.finishEdit}
-            className="flex h-6 w-6 items-center justify-center rounded-full border border-sky-300/45 bg-sky-400/25 text-sky-50 transition-colors hover:bg-sky-400/40"
-          >
-            <Check className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      ) : null}
-
       <motion.div
         key={activeDesktopId}
         initial={
@@ -355,7 +350,7 @@ export function GridCanvas() {
           <ResponsiveGridLayout
             className="layout min-h-[calc(100dvh-112px)]"
             layouts={effectiveLayouts}
-            breakpoints={{ lg: 1200, md: 900, sm: 640, xs: 0 }}
+            breakpoints={gridBreakpoints}
             cols={cols}
             rowHeight={isMobile ? Math.max(76, Math.min(theme.rowHeight, 88)) : theme.rowHeight}
             margin={isMobile ? [10, 12] : [theme.gap, theme.gap]}

@@ -231,15 +231,15 @@ export function ShortcutWidget({
     const unitSquareSize =
       config.iconSize === 'sm'
         ? config.showTitle
-          ? 'h-[min(46px,calc(100%-20px))]'
-          : 'h-[min(52px,100%)]'
+          ? 'h-[min(48px,calc(100%-18px))]'
+          : 'h-[min(54px,100%)]'
         : config.iconSize === 'lg'
           ? config.showTitle
-            ? 'h-[min(64px,calc(100%-20px))]'
-            : 'h-[min(72px,100%)]'
+            ? 'h-[min(66px,calc(100%-18px))]'
+            : 'h-[min(74px,100%)]'
           : config.showTitle
-            ? 'h-[min(56px,calc(100%-20px))]'
-            : 'h-[min(64px,100%)]';
+            ? 'h-[min(60px,calc(100%-18px))]'
+            : 'h-[min(66px,100%)]';
 
     content = (
       <a
@@ -250,7 +250,7 @@ export function ShortcutWidget({
         draggable={false}
         title={editMode ? t.shortcut.editHint : `${config.name} (${hostname || config.url})`}
         className={cn(
-          'group/shortcut flex max-w-full flex-col items-center justify-center gap-1 overflow-hidden select-none focus-visible:outline-none',
+          'group/shortcut flex max-w-full flex-col items-center justify-center gap-0.5 overflow-hidden select-none focus-visible:outline-none',
           embedded ? 'p-1' : 'h-full p-0',
         )}
       >

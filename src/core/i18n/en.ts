@@ -52,11 +52,6 @@ export const en: Messages = {
     resizeHint: 'Drag to resize',
   },
   canvas: {
-    editModeBadge: 'Edit Mode',
-    editBanner: 'Drag headers to move · Drag corners to resize · Free placement',
-    finishEdit: 'Done Editing',
-    editSummaryCols: 'columns',
-    editSummaryItems: 'top-level items',
     emptyTitle: 'Canvas is Empty',
     emptyDesc: 'Right-click to add widgets',
     mergedIntoFolder: 'Combined into folder',

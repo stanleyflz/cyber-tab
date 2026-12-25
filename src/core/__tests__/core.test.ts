@@ -399,6 +399,7 @@ describe('CyberTab core infrastructure', () => {
       'clock',
       'search',
       'icon-grid',
+      'icon-folder',
       'shortcut',
       'news',
     ]);
@@ -443,5 +444,33 @@ describe('CyberTab core infrastructure', () => {
       defaultConfig: { minutes: 999 },
     });
     expect(invalidDefaults.ok).toBe(false);
+  });
+
+  it('supports icon-folder plugin, multi-size resizeWidget clamping, and free canvas y placement', () => {
+    useAppStore.getState().resetToDefault();
+
+    const folderId = useAppStore.getState().addWidget('icon-folder');
+    expect(folderId).toBeTruthy();
+    expect(widgetRegistry.has('icon-folder')).toBe(true);
+
+    const folderDef = widgetRegistry.get('icon-folder')!;
+    expect(resolveWidgetMeta(folderDef, 'zh', getMessages('zh')).name).toBe('图标集合');
+    expect(resolveWidgetMeta(folderDef, 'en', getMessages('en')).name).toBe('Icon Folder');
+
+    // Place freely at x=10, y=6 without top compaction
+    const currentLg = useAppStore.getState().layouts.lg.map((item) =>
+      item.i === folderId ? { ...item, x: 10, y: 6 } : item,
+    );
+    useAppStore.getState().updateLayouts({ lg: currentLg });
+    const placed = useAppStore.getState().layouts.lg.find((item) => item.i === folderId)!;
+    expect(placed.y).toBe(6);
+    expect(placed.x).toBe(10);
+
+    // Resize to 4x2 near right edge -> x clamps cleanly to cols - 4 = 8
+    useAppStore.getState().resizeWidget(folderId!, 4, 2);
+    const resizedLg = useAppStore.getState().layouts.lg.find((item) => item.i === folderId)!;
+    expect(resizedLg.w).toBe(4);
+    expect(resizedLg.h).toBe(2);
+    expect(resizedLg.x).toBe(8);
   });
 });

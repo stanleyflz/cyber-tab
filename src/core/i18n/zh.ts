@@ -440,9 +440,12 @@ export const zh = {
     showTitle: '显示图标下方名称',
     openInNewTab: '在新标签页打开链接',
     editHint: '拖拽移动，或右键快速编辑',
+    layoutLabel: '布局',
     menuOpenNewTab: '在新标签页打开',
     menuEdit: '编辑图标',
-    menuDelete: '删除图标',
+    menuEditHome: '编辑主页',
+    menuFinishHome: '完成编辑',
+    menuDelete: '删除',
   },
   iconGrid: {
     name: '可拖动图标栏',

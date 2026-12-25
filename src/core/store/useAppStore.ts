@@ -479,6 +479,7 @@ interface AppActions {
   removeGroup: (groupId: string, mode: 'ungroup' | 'delete-children') => void;
 
   updateLayouts: (allLayouts: Partial<Record<BreakpointKey, GridItemLayout[]>>) => void;
+  resizeWidget: (widgetId: string, w: number, h: number) => void;
 
   getPersistedSnapshot: () => AppPersistedState;
   applyImportedState: (nextState: AppPersistedState) => void;
@@ -501,6 +502,7 @@ function appendToLayouts(
   size: { w: number; h: number },
   minSize: { w: number; h: number },
   gridCols: number,
+  maxSize?: { w: number; h: number },
 ): void {
   const specs: Array<{ bp: BreakpointKey; cols: number }> = [
     { bp: 'lg', cols: gridCols },
@@ -511,6 +513,7 @@ function appendToLayouts(
   for (const { bp, cols } of specs) {
     const w = Math.min(size.w, cols);
     const minW = Math.min(minSize.w, cols);
+    const maxW = maxSize ? Math.min(maxSize.w, cols) : undefined;
     layouts[bp].push({
       i: id,
       x: 0,
@@ -519,6 +522,8 @@ function appendToLayouts(
       h: size.h,
       minW,
       minH: minSize.h,
+      maxW,
+      maxH: maxSize?.h,
     });
   }
 }
@@ -826,6 +831,7 @@ export const useAppStore = create<AppStore>()(
               def.defaultSize,
               def.minSize ?? { w: 2, h: 2 },
               state.theme.gridCols,
+              def.maxSize,
             );
           }
           syncActiveDesktop(state);
@@ -934,6 +940,7 @@ export const useAppStore = create<AppStore>()(
             def?.defaultSize ?? { w: 4, h: 3 },
             def?.minSize ?? { w: 2, h: 2 },
             state.theme.gridCols,
+            def?.maxSize,
           );
           syncActiveDesktop(state);
         }),
@@ -1088,6 +1095,42 @@ export const useAppStore = create<AppStore>()(
             });
           }
           syncActiveDesktop(state);
+        }),
+
+      resizeWidget: (widgetId, w, h) =>
+        set((state) => {
+          const colsMap: Record<BreakpointKey, number> = {
+            lg: state.theme.gridCols,
+            md: Math.min(10, state.theme.gridCols),
+            sm: Math.min(6, state.theme.gridCols),
+          };
+          let changed = false;
+          for (const bp of ['lg', 'md', 'sm'] as BreakpointKey[]) {
+            const cols = colsMap[bp];
+            const item = state.layouts[bp].find((entry) => entry.i === widgetId);
+            if (!item) continue;
+            const nextW = Math.max(1, Math.min(Math.round(w), cols));
+            const nextH = Math.max(1, Math.round(h));
+            item.w = nextW;
+            item.h = nextH;
+            item.x = Math.max(0, Math.min(item.x, cols - nextW));
+            if (item.minW !== undefined && item.minW > nextW) {
+              item.minW = nextW;
+            }
+            if (item.minH !== undefined && item.minH > nextH) {
+              item.minH = nextH;
+            }
+            if (item.maxW !== undefined && item.maxW < nextW) {
+              item.maxW = nextW;
+            }
+            if (item.maxH !== undefined && item.maxH < nextH) {
+              item.maxH = nextH;
+            }
+            changed = true;
+          }
+          if (changed) {
+            syncActiveDesktop(state);
+          }
         }),
 
       getPersistedSnapshot: () => {

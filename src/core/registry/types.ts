@@ -42,7 +42,9 @@ export interface WidgetRenderProps<TConfig = Record<string, unknown>> {
   locale: Locale;
   editMode: boolean;
   embedded: boolean;
+  gridSize: WidgetSize;
   updateConfig: (partial: Partial<TConfig>) => void;
+  resizeWidget: (w: number, h: number) => void;
 }
 
 export interface WidgetConfigPanelProps<TConfig = Record<string, unknown>> {

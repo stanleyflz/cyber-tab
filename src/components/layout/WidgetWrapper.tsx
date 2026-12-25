@@ -43,9 +43,11 @@ export function WidgetWrapper({
   const editMode = useAppStore((s) => s.editMode);
   const theme = useAppStore((s) => s.theme);
   const groups = useAppStore((s) => s.groups);
+  const layouts = useAppStore((s) => s.layouts);
   const openWidgetSettings = useAppStore((s) => s.openWidgetSettings);
   const removeWidget = useAppStore((s) => s.removeWidget);
   const patchWidgetConfig = useAppStore((s) => s.patchWidgetConfig);
+  const resizeWidget = useAppStore((s) => s.resizeWidget);
   const moveWidgetToGroup = useAppStore((s) => s.moveWidgetToGroup);
   const extractWidgetFromGroup = useAppStore((s) => s.extractWidgetFromGroup);
   const reorderGroupWidget = useAppStore((s) => s.reorderGroupWidget);
@@ -75,6 +77,13 @@ export function WidgetWrapper({
     () => widgetRegistry.resolveConfig(widget.type, widget.config),
     [widget.type, widget.config],
   );
+  const currentGridSize = useMemo(() => {
+    const entry = layouts.lg.find((item) => item.i === widget.id);
+    if (entry) {
+      return { w: entry.w, h: entry.h };
+    }
+    return definition?.defaultSize ?? { w: 1, h: 1 };
+  }, [layouts.lg, widget.id, definition]);
 
   const groupList = useMemo(() => Object.values(groups), [groups]);
   const availableTargetGroups = useMemo(
@@ -203,7 +212,9 @@ export function WidgetWrapper({
           locale={locale}
           editMode={editMode}
           embedded={embedded}
+          gridSize={currentGridSize}
           updateConfig={(partial) => patchWidgetConfig(widget.id, partial)}
+          resizeWidget={(w, h) => resizeWidget(widget.id, w, h)}
         />
       ) : (
         <div className="flex h-full flex-col items-center justify-center gap-2 p-4 text-center">

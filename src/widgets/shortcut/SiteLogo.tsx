@@ -3,6 +3,8 @@ import { cn } from '@/lib/utils';
 import { buildLogoCandidates, extractInitialChar } from './logoResolver';
 import type { ShortcutIconMode, ShortcutShape, ShortcutSize } from './schema';
 
+export type LogoRenderSize = ShortcutSize | 'xxs' | 'xs';
+
 interface SiteLogoProps {
   name: string;
   url: string;
@@ -12,12 +14,14 @@ interface SiteLogoProps {
   iconOpacity?: number;
   tintLogoBackground: boolean;
   iconShape: ShortcutShape;
-  size?: ShortcutSize;
+  size?: LogoRenderSize;
   neonGlow?: boolean;
   onStatusChange?: (status: 'logo' | 'monogram') => void;
 }
 
-const SIZE_CLASSES: Record<ShortcutSize, string> = {
+const SIZE_CLASSES: Record<LogoRenderSize, string> = {
+  xxs: 'h-4 w-4 text-[9px]',
+  xs: 'h-6 w-6 text-[11px]',
   sm: 'h-12 w-12 text-lg',
   md: 'h-[60px] w-[60px] text-2xl',
   lg: 'h-[72px] w-[72px] text-3xl',
@@ -86,14 +90,25 @@ export function SiteLogo({
   }, [activeCandidate, loadedUrl]);
 
   const shape = SHAPE_STYLES[iconShape];
+  const isMini = size === 'xxs' || size === 'xs';
+  const radiusClass =
+    iconShape === 'squircle'
+      ? size === 'xxs'
+        ? 'rounded-[4px]'
+        : size === 'xs'
+          ? 'rounded-[7px]'
+          : shape.className
+      : shape.className;
   const alpha = Math.max(0.2, Math.min(1, iconOpacity / 100));
   const useSolidBg = !showingLogo || tintLogoBackground;
 
-  const boxShadow = neonGlow
-    ? `inset 0 1px 0 rgba(255,255,255,0.3), 0 0 26px ${hexToRgba(bgColor, 0.55)}, 0 10px 24px rgba(0,0,0,0.45)`
-    : useSolidBg
-      ? `inset 0 1px 0 rgba(255,255,255,0.28), 0 10px 22px ${hexToRgba(bgColor, 0.34)}`
-      : 'inset 0 1px 0 rgba(255,255,255,0.18), 0 10px 24px rgba(0,0,0,0.45)';
+  const boxShadow = isMini
+    ? 'inset 0 1px 0 rgba(255,255,255,0.22)'
+    : neonGlow
+      ? `inset 0 1px 0 rgba(255,255,255,0.3), 0 0 26px ${hexToRgba(bgColor, 0.55)}, 0 10px 24px rgba(0,0,0,0.45)`
+      : useSolidBg
+        ? `inset 0 1px 0 rgba(255,255,255,0.28), 0 10px 22px ${hexToRgba(bgColor, 0.34)}`
+        : 'inset 0 1px 0 rgba(255,255,255,0.18), 0 10px 24px rgba(0,0,0,0.45)';
 
   return (
     <div
@@ -111,7 +126,7 @@ export function SiteLogo({
       className={cn(
         'relative flex shrink-0 select-none items-center justify-center overflow-hidden border border-white/20 font-semibold text-white backdrop-blur-md transition-all duration-200',
         SIZE_CLASSES[size],
-        shape.className,
+        radiusClass,
       )}
     >
       {!showingLogo ? (
@@ -140,7 +155,13 @@ export function SiteLogo({
           }}
           className={cn(
             'absolute inset-0 h-full w-full object-contain transition-opacity duration-200',
-            iconShape === 'circle' ? 'p-2.5' : 'p-2',
+            size === 'xxs'
+              ? 'p-0.5'
+              : size === 'xs'
+                ? 'p-1'
+                : iconShape === 'circle'
+                  ? 'p-2.5'
+                  : 'p-2',
             showingLogo ? 'opacity-100' : 'pointer-events-none opacity-0',
           )}
         />

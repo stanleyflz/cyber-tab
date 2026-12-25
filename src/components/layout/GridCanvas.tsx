@@ -245,7 +245,7 @@ export function GridCanvas() {
           </div>
         ) : (
           <ResponsiveGridLayout
-            className="layout"
+            className="layout min-h-[calc(100vh-112px)]"
             layouts={layouts}
             breakpoints={{ lg: 1200, md: 900, sm: 0 }}
             cols={cols}
@@ -255,7 +255,7 @@ export function GridCanvas() {
             isDraggable={editMode}
             isResizable={editMode}
             draggableHandle=".cyber-drag-handle"
-            compactType="vertical"
+            compactType={null}
             preventCollision={false}
             useCSSTransforms
             onLayoutChange={handleLayoutChange}

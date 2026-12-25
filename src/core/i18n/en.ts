@@ -442,9 +442,12 @@ export const en: Messages = {
     showTitle: 'Show label below icon',
     openInNewTab: 'Open link in new tab',
     editHint: 'Drag to move, or right-click to edit',
+    layoutLabel: 'Layout',
     menuOpenNewTab: 'Open in New Tab',
     menuEdit: 'Edit Icon',
-    menuDelete: 'Delete Icon',
+    menuEditHome: 'Edit Home',
+    menuFinishHome: 'Done Editing',
+    menuDelete: 'Delete',
   },
   iconGrid: {
     name: 'Draggable Icon Grid',

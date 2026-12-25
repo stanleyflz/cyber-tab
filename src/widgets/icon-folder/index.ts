@@ -10,7 +10,7 @@ import {
 
 export const iconFolderWidgetDefinition = defineWidget<IconFolderConfig>({
   type: 'icon-folder',
-  version: '1.0.0',
+  version: '1.1.0',
   order: 35,
   name: 'Icon Folder',
   description: 'iPad-style frosted glass app folder with multi-size layouts and drag sorting.',

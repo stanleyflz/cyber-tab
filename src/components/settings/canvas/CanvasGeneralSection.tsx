@@ -1,18 +1,24 @@
-import { Check, EyeOff, FolderPlus, Languages, LayoutGrid, Plus } from 'lucide-react';
+import { ArrowLeftRight, Check, EyeOff, FolderPlus, Languages, LayoutGrid, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { useI18n } from '@/core/i18n';
 import { useAppStore } from '@/core/store/useAppStore';
 import { cn } from '@/lib/utils';
 
 export function CanvasGeneralSection() {
   const { locale, setLocale, t } = useI18n();
+  const theme = useAppStore((s) => s.theme);
+  const updateTheme = useAppStore((s) => s.updateTheme);
   const editMode = useAppStore((s) => s.editMode);
   const setEditMode = useAppStore((s) => s.setEditMode);
   const setCleanScreen = useAppStore((s) => s.setCleanScreen);
   const openWidgetLibrary = useAppStore((s) => s.openWidgetLibrary);
   const addGroup = useAppStore((s) => s.addGroup);
   const setCanvasSettingsOpen = useAppStore((s) => s.setCanvasSettingsOpen);
+
+  const swipeSwitchEnabled = theme.swipeSwitchDesktop ?? true;
 
   const handleToggleEdit = () => {
     setEditMode(!editMode);
@@ -65,6 +71,29 @@ export function CanvasGeneralSection() {
               </button>
             );
           })}
+        </div>
+      </section>
+
+      <section className="space-y-2.5 rounded-2xl border border-white/10 bg-white/[0.045] p-4">
+        <div className="flex items-center gap-2 text-xs font-medium text-slate-200">
+          <ArrowLeftRight className="h-4 w-4 text-sky-300" />
+          <span>{t.canvasSettings.desktopSwitchCardTitle}</span>
+        </div>
+
+        <div className="flex items-center justify-between gap-3 pt-0.5">
+          <div className="space-y-0.5">
+            <Label htmlFor="swipe-switch-desktop-switch">
+              {t.canvasSettings.swipeSwitchDesktopLabel}
+            </Label>
+            <p className="text-[11px] leading-relaxed text-slate-400">
+              {t.canvasSettings.swipeSwitchDesktopHint}
+            </p>
+          </div>
+          <Switch
+            id="swipe-switch-desktop-switch"
+            checked={swipeSwitchEnabled}
+            onCheckedChange={(checked) => updateTheme({ swipeSwitchDesktop: checked })}
+          />
         </div>
       </section>
 

@@ -1,7 +1,8 @@
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import * as React from 'react';
-import { cn } from '@/lib/utils';
+import { useAppStore } from '@/core/store/useAppStore';
+import { ACCENT_PALETTES, cn, getModalGlassSurface } from '@/lib/utils';
 
 export const Dialog = DialogPrimitive.Root;
 export const DialogTrigger = DialogPrimitive.Trigger;
@@ -27,6 +28,8 @@ export interface DialogContentProps
   extends React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> {
   draggable?: boolean;
   closeLabel?: string;
+  closeClassName?: string;
+  overlayClassName?: string;
 }
 
 const INTERACTIVE_SELECTOR = 'button, input, textarea, select, a, [role="button"], [data-no-drag]';
@@ -34,7 +37,27 @@ const INTERACTIVE_SELECTOR = 'button, input, textarea, select, a, [role="button"
 export const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   DialogContentProps
->(({ className, children, draggable = true, closeLabel = 'Close', style, onPointerDown, onDoubleClick, ...props }, ref) => {
+>(
+  (
+    {
+      className,
+      children,
+      draggable = true,
+      closeLabel = 'Close',
+      closeClassName,
+      overlayClassName,
+      style,
+      onPointerDown,
+      onDoubleClick,
+      ...props
+    },
+    ref,
+  ) => {
+  const theme = useAppStore((s) => s.theme);
+  const modalSurface = getModalGlassSurface(theme.glassMode, theme.cardOpacity, theme.glassBlur);
+  const accent = ACCENT_PALETTES[theme.accentColor];
+  const isLight = modalSurface.isLight;
+
   const innerRef = React.useRef<HTMLDivElement | null>(null);
   const [offset, setOffset] = React.useState({ x: 0, y: 0 });
   const dragStateRef = React.useRef<{
@@ -124,20 +147,32 @@ export const DialogContent = React.forwardRef<
     setOffset({ x: 0, y: 0 });
   };
 
+  const hasCustomSurface = Boolean((props as Record<string, unknown>)['data-custom-theme-surface']);
+
   return (
     <DialogPortal>
-      <DialogOverlay />
+      <DialogOverlay
+        className={cn(isLight ? 'bg-slate-900/35' : 'bg-slate-950/65', overlayClassName)}
+      />
       <DialogPrimitive.Content
         ref={setRefs}
+        data-theme-surface={hasCustomSurface ? undefined : theme.glassMode}
         onPointerDown={handlePointerDown}
         onDoubleClick={handleDoubleClick}
         style={{
+          backgroundColor: modalSurface.backgroundColor,
+          backgroundImage: `radial-gradient(ellipse 85% 45% at 15% 0%, ${accent.hex}${isLight ? '20' : '1f'}, transparent 70%)`,
+          backdropFilter: modalSurface.backdropFilter,
+          WebkitBackdropFilter: modalSurface.WebkitBackdropFilter,
+          borderColor: modalSurface.borderColor,
+          boxShadow: modalSurface.boxShadow,
           ...style,
           left: offset.x === 0 ? '50%' : `calc(50% + ${offset.x}px)`,
           top: offset.y === 0 ? '50%' : `calc(50% + ${offset.y}px)`,
         }}
         className={cn(
-          'fixed left-[50%] top-[50%] z-50 grid max-h-[88dvh] w-[calc(100%-1.5rem)] max-w-2xl translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto rounded-2xl border border-white/15 bg-slate-950/90 p-4 text-slate-100 shadow-2xl backdrop-blur-xl duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 sm:w-[calc(100%-2rem)] sm:p-5',
+          'fixed left-[50%] top-[50%] z-50 grid max-h-[88dvh] w-[calc(100%-1.5rem)] max-w-2xl translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto rounded-2xl border p-4 shadow-2xl duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 sm:w-[calc(100%-2rem)] sm:p-5',
+          isLight ? 'text-slate-900' : 'text-slate-100',
           className,
         )}
         {...props}
@@ -146,14 +181,22 @@ export const DialogContent = React.forwardRef<
         <DialogPrimitive.Close
           aria-label={closeLabel}
           title={closeLabel}
-          className="absolute right-3.5 top-3.5 rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus:ring-2 focus:ring-sky-400/60"
+          className={cn(
+            'absolute right-3.5 top-3.5 rounded-lg p-1.5 transition-colors focus:outline-none focus:ring-2',
+            accent.ring,
+            isLight
+              ? 'text-slate-500 hover:bg-slate-900/10 hover:text-slate-900'
+              : 'text-slate-400 hover:bg-white/10 hover:text-white',
+            closeClassName,
+          )}
         >
           <X className="h-4 w-4" />
         </DialogPrimitive.Close>
       </DialogPrimitive.Content>
     </DialogPortal>
   );
-});
+  },
+);
 DialogContent.displayName = DialogPrimitive.Content.displayName;
 
 export function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {

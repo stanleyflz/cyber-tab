@@ -38,6 +38,8 @@
   - 进入方式：右键菜单“编辑画布”、长按图标或组件 `520ms`（自动抑制松手后的误点击）。
   - 退出方式：点击空白处（移动距离 `< 5px` 且未打开弹窗/菜单）或按 `Escape` 键。
   - 编辑态下无框组件使用 `editChrome: 'minimal'`（轻微抖动 + 右上角 `×` + 点击直接打开设置），且支持拖拽图标叠放自动合并进 `icon-folder`（拖拽期间启用 `preventCollision` 防止被提前顶开）。
+  - 合并的逆操作为 store 动作 `releaseFolder(folderId)`：集合内每个条目还原为独立 `1×1` `shortcut`（继承集合的形状/透明度/新标签页设置），各断点优先占用原集合锚点格，其余按行优先扫描空闲格位放置，保证零重叠（CT-013）。
+  - `icon-folder` 在非 `1×1` 尺寸下以 `w×h` 网格「展开」直接平铺可点击图标，标题置于面板下方，与桌面 `1×1` 图标视觉对齐。
 - **收益**：画面纯净，编辑前后的组件绝对位置完全一致。
 
 ---
@@ -57,5 +59,14 @@
 - **决策**：
   - 全站严格使用 `async/await`，禁止 `.then()` 链、`eval`、`new Function` 与内联脚本。
   - 轻量状态通过 Zustand + Immer + `persist` 写入 `chrome.storage.local`（回退 `localStorage`），大尺寸本地壁纸与每日一图缓存通过 `idb-keyval` 写入 IndexedDB。
-  - 每次修改持久化字段均递增 `CURRENT_SCHEMA_VERSION`（当前 `4`），`persist` 自定义 `merge` 调用 `migratePersistedState()` 完成平滑迁移与孤儿布局修复；Immer reducer 内禁止 `structuredClone()` 代理对象。
+  - 每次修改持久化字段均递增 `CURRENT_SCHEMA_VERSION`（当前 `6`），`persist` 自定义 `merge` 调用 `migratePersistedState()` 完成平滑迁移与孤儿布局修复；Immer reducer 内禁止 `structuredClone()` 代理对象。
   - JSON/YAML 导入导出及组件配置全链路通过 Zod 校验；中英文字典键路径对齐由 Vitest 强约束。
+
+---
+
+## ADR-006：平台共享图标渲染层与三栏组件库工作台（v0.1.2）
+- **背景**：`shortcut`、`icon-folder`、`icon-grid` 与组件库均复用同一套图标解析与渲染逻辑，且用户需要在一个入口内完成内置组件添加、高频网站连续添加与自定义文字/纯色图标制作。
+- **决策**：
+  - 将 `SiteLogo`（含 256 条目 O(1) LRU 缓存与 `computeSiteLogoShadow`）与 `logoResolver` 抽离至平台共享层（`src/components/shared/SiteLogo.tsx`、`src/lib/logoResolver.ts`），移除旧组件目录的冗余转发层。
+  - 重构 `WidgetLibraryModal` 为三分类工作台（内置组件 / 快捷地址 `QUICK_SITES_CATALOG` / 自定义图标 `CustomIconPane`），支持顶部选择目标桌面与行优先空闲格位放置。
+  - 接入 `weather`（Open-Meteo 免密钥公共接口）与 `calendar` 两个零侵入内置插件。

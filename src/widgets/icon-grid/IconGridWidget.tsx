@@ -20,22 +20,23 @@ import { Plus } from 'lucide-react';
 import { nanoid } from 'nanoid';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { SiteLogo } from '@/components/shared/SiteLogo';
 import { useI18n } from '@/core/i18n';
 import type { WidgetRenderProps } from '@/core/registry/types';
 import { useAppStore } from '@/core/store/useAppStore';
 import { cn, getGlassSurfaceStyle } from '@/lib/utils';
-import { SiteLogo } from '@/widgets/shortcut/SiteLogo';
 import { IconItemEditorDialog } from './IconItemEditorDialog';
 import type { IconEntry, IconGridConfig } from './schema';
 import { SortableIconTile } from './SortableIconTile';
 
 export function IconGridWidget({
   config,
+  glassMode,
   editMode,
   updateConfig,
 }: WidgetRenderProps<IconGridConfig>) {
   const { t } = useI18n();
-  const theme = useAppStore((s) => s.theme);
+  const glassBlur = useAppStore((s) => s.theme.glassBlur);
 
   const [activeDragId, setActiveDragId] = useState<string | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
@@ -58,7 +59,7 @@ export function IconGridWidget({
     : null;
 
   const glassStyle = config.showDockGlass
-    ? getGlassSurfaceStyle(theme.glassMode, config.dockOpacity, theme.glassBlur, {
+    ? getGlassSurfaceStyle(glassMode, config.dockOpacity, glassBlur, {
         showBorder: true,
       })
     : null;
@@ -136,7 +137,7 @@ export function IconGridWidget({
             : undefined
         }
         className={cn(
-          'flex h-full w-full flex-col justify-center overflow-y-auto px-4 py-3 transition-all duration-200',
+          'flex h-full w-full flex-col justify-center overflow-y-auto px-4 py-3 transition-[border-color,background-color] duration-200',
           config.showDockGlass && 'rounded-3xl border',
         )}
       >
@@ -162,6 +163,8 @@ export function IconGridWidget({
                   showTitle={config.showTitles}
                   openInNewTab={config.openInNewTab}
                   editMode={editMode}
+                  glassMode={glassMode}
+                  elevated={!config.showDockGlass}
                   isLightGlass={isLightGlass}
                   onEdit={handleOpenEdit}
                   onDelete={handleDelete}
@@ -212,6 +215,8 @@ export function IconGridWidget({
                   url={activeItem.url}
                   iconMode={activeItem.iconMode}
                   customIconUrl={activeItem.customIconUrl}
+                  iconText={activeItem.iconText}
+                  textColor={activeItem.textColor}
                   bgColor={activeItem.bgColor}
                   iconOpacity={config.iconOpacity}
                   tintLogoBackground={activeItem.tintLogoBackground}

@@ -1,7 +1,15 @@
 import { Timer } from 'lucide-react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { buildBingUhdUrl } from '@/components/layout/WallpaperLayer';
+import {
+  computeDampedPull,
+  DESKTOP_BOUNDARY_SETTLE_MS,
+  DESKTOP_WHEEL_SWITCH_THRESHOLD,
+} from '@/components/layout/GridCanvas';
+import {
+  buildBingUhdUrl,
+  preloadWallpaperCandidates,
+} from '@/components/layout/WallpaperLayer';
 import {
   clampSidebarSize,
   computeDesktopCanvasMaxWidth,
@@ -19,13 +27,29 @@ import {
 } from '@/core/registry';
 import { parseAndValidateImport, serializeState } from '@/core/storage/importExport';
 import { migratePersistedState } from '@/core/storage/migration';
+import {
+  MAX_DAILY_WALLPAPER_CACHE_ENTRIES,
+  MAX_WALLPAPER_BLOB_BYTES,
+  saveWallpaperBlob,
+} from '@/core/storage/storageAdapter';
 import { createDefaultDesktopState, useAppStore } from '@/core/store/useAppStore';
+import { CURRENT_SCHEMA_VERSION } from '@/types/schema';
+import { ACCENT_PALETTES, getModalGlassSurface, isSafeHttpUrl } from '@/lib/utils';
 import { registerBuiltinWidgets } from '@/widgets';
 import {
   buildLogoCandidates,
   extractInitialChar,
   normalizeTargetUrl,
-} from '@/widgets/shortcut/logoResolver';
+} from '@/lib/logoResolver';
+import { QUICK_SITES_CATALOG } from '@/components/settings/library/quickSitesCatalog';
+import {
+  computeSiteLogoShadow,
+  getResolvedLogoCache,
+  getResolvedLogoCacheSize,
+  MAX_LOGO_CACHE_ENTRIES,
+  setResolvedLogoCache,
+} from '@/components/shared/SiteLogo';
+import { resolveWeatherVisual } from '@/widgets/weather/WeatherWidget';
 
 function collectStrings(obj: unknown, prefix = ''): Array<{ path: string; value: string }> {
   if (typeof obj === 'string') return [{ path: prefix, value: obj }];
@@ -44,11 +68,13 @@ describe('CyberTab core infrastructure', () => {
 
   it('registers all built-in plugins in widgetRegistry', () => {
     expect(widgetRegistry.has('clock')).toBe(true);
+    expect(widgetRegistry.has('calendar')).toBe(true);
+    expect(widgetRegistry.has('weather')).toBe(true);
     expect(widgetRegistry.has('search')).toBe(true);
     expect(widgetRegistry.has('icon-grid')).toBe(true);
     expect(widgetRegistry.has('shortcut')).toBe(true);
     expect(widgetRegistry.has('news')).toBe(true);
-    expect(widgetRegistry.getAll().length).toBeGreaterThanOrEqual(5);
+    expect(widgetRegistry.getAll().length).toBeGreaterThanOrEqual(7);
   });
 
   it('enforces strict i18n parity with zero Chinese chars in English locale', () => {
@@ -204,7 +230,7 @@ describe('CyberTab core infrastructure', () => {
     };
 
     const migrated = migratePersistedState(legacy, 0);
-    expect(migrated.schemaVersion).toBe(4);
+    expect(migrated.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
     expect(migrated.locale).toBe('zh');
     expect(migrated.desktops).toHaveLength(1);
     expect(migrated.activeDesktopId).toBe('desktop-home');
@@ -380,7 +406,7 @@ describe('CyberTab core infrastructure', () => {
     };
 
     const migrated = migratePersistedState(legacyV1State, 1);
-    expect(migrated.schemaVersion).toBe(4);
+    expect(migrated.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
     expect(migrated.theme.sidebar).toEqual({
       position: 'left',
       defaultExpanded: true,
@@ -404,6 +430,8 @@ describe('CyberTab core infrastructure', () => {
     registerBuiltinWidgets();
     expect(widgetRegistry.getAll().map((d) => d.type)).toEqual([
       'clock',
+      'calendar',
+      'weather',
       'search',
       'icon-grid',
       'icon-folder',
@@ -523,7 +551,7 @@ describe('CyberTab core infrastructure', () => {
       },
     };
     const migrated = migratePersistedState(legacyNoXs, 2);
-    expect(migrated.schemaVersion).toBe(4);
+    expect(migrated.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
     expect(migrated.layouts.xs.length).toBe(3);
     for (const item of migrated.layouts.xs) {
       expect(item.w).toBeLessThanOrEqual(4);
@@ -562,6 +590,34 @@ describe('CyberTab core infrastructure', () => {
     expect(addedOutcome).toBe('added');
     expect(useAppStore.getState().widgets[s3]).toBeUndefined();
     expect((useAppStore.getState().widgets[s2].config.items as unknown[]).length).toBe(3);
+
+    // Release folder: 3 standalone 1x1 shortcuts placed on free cells without overlaps
+    const beforeIds = new Set(Object.keys(useAppStore.getState().widgets));
+    const releasedCount = useAppStore.getState().releaseFolder(s2);
+    expect(releasedCount).toBe(3);
+    const afterRelease = useAppStore.getState();
+    expect(afterRelease.widgets[s2]).toBeUndefined();
+    expect(afterRelease.layouts.lg.some((i) => i.i === s2)).toBe(false);
+    const releasedIds = Object.keys(afterRelease.widgets).filter((wid) => !beforeIds.has(wid));
+    expect(releasedIds.length).toBe(3);
+    for (const wid of releasedIds) {
+      expect(afterRelease.widgets[wid].type).toBe('shortcut');
+    }
+    for (const bp of ['lg', 'md', 'sm', 'xs'] as const) {
+      const others = new Set<string>();
+      for (const item of afterRelease.layouts[bp]) {
+        if (releasedIds.includes(item.i)) continue;
+        for (let dy = 0; dy < item.h; dy += 1) {
+          for (let dx = 0; dx < item.w; dx += 1) others.add(`${item.x + dx}:${item.y + dy}`);
+        }
+      }
+      const releasedCells = afterRelease.layouts[bp]
+        .filter((item) => releasedIds.includes(item.i))
+        .map((item) => `${item.x}:${item.y}`);
+      expect(releasedCells.length).toBe(3);
+      expect(new Set(releasedCells).size).toBe(3);
+      for (const cell of releasedCells) expect(others.has(cell)).toBe(false);
+    }
 
     // Cycle Bing daily wallpaper index 0..7 -> 0
     expect(useAppStore.getState().wallpaper.mode).toBe('gradient');
@@ -611,5 +667,245 @@ describe('CyberTab core infrastructure', () => {
       expect(result.sm).toBeLessThan(result.md);
       expect(result.md).toBeLessThan(result.lg);
     }
+  });
+
+  it('preloads wallpaper candidates in order, falls back on failure, and deduplicates URLs', async () => {
+    const attempts: string[] = [];
+    const fallbackResult = await preloadWallpaperCandidates(
+      [
+        'https://www.bing.com/a_UHD.jpg',
+        'https://www.bing.com/a_UHD.jpg',
+        'https://www.bing.com/a_1920x1080.jpg',
+      ],
+      async (url) => {
+        attempts.push(url);
+        return url.includes('1920x1080');
+      },
+    );
+    expect(fallbackResult).toBe('https://www.bing.com/a_1920x1080.jpg');
+    expect(attempts).toEqual([
+      'https://www.bing.com/a_UHD.jpg',
+      'https://www.bing.com/a_1920x1080.jpg',
+    ]);
+
+    const noneLoaded = await preloadWallpaperCandidates(
+      ['', 'https://www.bing.com/missing.jpg'],
+      async () => false,
+    );
+    expect(noneLoaded).toBeNull();
+  });
+
+  it('cycles desktops cyclically with stepDesktop and applies rubber-band damping to overscroll', () => {
+    useAppStore.getState().resetToDefault();
+    const desktops = useAppStore.getState().desktops;
+    expect(desktops.length).toBeGreaterThanOrEqual(2);
+
+    const firstId = desktops[0].id;
+    const lastId = desktops[desktops.length - 1].id;
+
+    // Wrap backward from first -> last
+    useAppStore.getState().switchDesktop(firstId);
+    useAppStore.getState().stepDesktop(-1);
+    expect(useAppStore.getState().activeDesktopId).toBe(lastId);
+    expect(useAppStore.getState().desktopTransitionDir).toBe(-1);
+
+    // Wrap forward from last -> first
+    useAppStore.getState().stepDesktop(1);
+    expect(useAppStore.getState().activeDesktopId).toBe(firstId);
+    expect(useAppStore.getState().desktopTransitionDir).toBe(1);
+
+    // Damping threshold & curve properties
+    expect(DESKTOP_WHEEL_SWITCH_THRESHOLD).toBeGreaterThanOrEqual(200);
+    expect(DESKTOP_BOUNDARY_SETTLE_MS).toBeGreaterThanOrEqual(300);
+
+    const zero = computeDampedPull(0);
+    expect(zero).toEqual({ offset: 0, progress: 0 });
+
+    const half = computeDampedPull(DESKTOP_WHEEL_SWITCH_THRESHOLD / 2);
+    const full = computeDampedPull(DESKTOP_WHEEL_SWITCH_THRESHOLD);
+    const neg = computeDampedPull(-DESKTOP_WHEEL_SWITCH_THRESHOLD);
+
+    expect(half.progress).toBeCloseTo(0.5, 4);
+    expect(full.progress).toBe(1);
+    expect(full.offset).toBeGreaterThan(half.offset);
+    // Damped curve: first half travels more than second half (increasing resistance)
+    expect(half.offset).toBeGreaterThan(full.offset - half.offset);
+    expect(neg.offset).toBeCloseTo(-full.offset, 6);
+  });
+
+  it('computes theme-linked modal glass surfaces and light/dark accent tokens for all modes', () => {
+    const light = getModalGlassSurface('light-frost', 0, 20);
+    expect(light.isLight).toBe(true);
+    expect(light.backdropFilter).toContain('blur(20px)');
+    expect(light.backgroundColor).toContain('rgba(248, 250, 252,');
+
+    const darkLow = getModalGlassSurface('dark-frost', 0, 0);
+    const darkHigh = getModalGlassSurface('dark-frost', 80, 28);
+    expect(darkLow.isLight).toBe(false);
+    expect(darkLow.backdropFilter).toBe('none');
+    expect(darkHigh.backdropFilter).toContain('blur(28px)');
+    expect(darkHigh.backgroundColor).not.toBe(darkLow.backgroundColor);
+
+    const crystal = getModalGlassSurface('crystal', 44, 18);
+    expect(crystal.isLight).toBe(false);
+    expect(crystal.borderColor).toBe('rgba(255, 255, 255, 0.28)');
+
+    for (const palette of Object.values(ACCENT_PALETTES)) {
+      expect(palette.lightText).toBeTruthy();
+      expect(palette.lightBgSoft).toBeTruthy();
+      expect(palette.lightBorderActive).toBeTruthy();
+      expect(palette.lightPrimaryBtn).toBeTruthy();
+    }
+  });
+
+  it('defaults swipeSwitchDesktop to true, persists toggles, and migrates legacy v4 state', () => {
+    useAppStore.getState().resetToDefault();
+    expect(useAppStore.getState().theme.swipeSwitchDesktop).toBe(true);
+
+    useAppStore.getState().updateTheme({ swipeSwitchDesktop: false });
+    expect(useAppStore.getState().theme.swipeSwitchDesktop).toBe(false);
+
+    const legacyV4 = {
+      schemaVersion: 4,
+      theme: { gridCols: 12 },
+      widgets: {},
+      groups: {},
+      layouts: { lg: [], md: [], sm: [], xs: [] },
+    };
+    const migrated = migratePersistedState(legacyV4, 4);
+    expect(migrated.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
+    expect(migrated.theme.swipeSwitchDesktop).toBe(true);
+  });
+
+  it('defaults desktopSwitchEffect to slide, persists changes, and migrates legacy v5 state', () => {
+    useAppStore.getState().resetToDefault();
+    expect(useAppStore.getState().theme.desktopSwitchEffect).toBe('slide');
+
+    useAppStore.getState().updateTheme({ desktopSwitchEffect: 'none' });
+    expect(useAppStore.getState().theme.desktopSwitchEffect).toBe('none');
+
+    useAppStore.getState().updateTheme({ desktopSwitchEffect: 'glide' });
+    expect(useAppStore.getState().theme.desktopSwitchEffect).toBe('glide');
+
+    const legacyV5 = {
+      schemaVersion: 5,
+      theme: { gridCols: 12, swipeSwitchDesktop: true },
+      widgets: {},
+      groups: {},
+      layouts: { lg: [], md: [], sm: [], xs: [] },
+    };
+    const migrated = migratePersistedState(legacyV5, 5);
+    expect(migrated.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
+    expect(migrated.theme.desktopSwitchEffect).toBe('slide');
+  });
+
+  it('enforces LRU cache size bounds for SiteLogo and size caps for wallpaper storage', async () => {
+    for (let i = 0; i < MAX_LOGO_CACHE_ENTRIES + 20; i += 1) {
+      setResolvedLogoCache(`perf-key-${i}`, `https://example.com/icon-${i}.png`);
+    }
+    expect(getResolvedLogoCacheSize()).toBeLessThanOrEqual(MAX_LOGO_CACHE_ENTRIES);
+    expect(getResolvedLogoCache('perf-key-0')).toBeUndefined();
+    expect(getResolvedLogoCache(`perf-key-${MAX_LOGO_CACHE_ENTRIES + 19}`)).toBe(
+      `https://example.com/icon-${MAX_LOGO_CACHE_ENTRIES + 19}.png`,
+    );
+
+    expect(MAX_DAILY_WALLPAPER_CACHE_ENTRIES).toBeLessThanOrEqual(32);
+    const oversizedBlob = new Blob([new Uint8Array(1)], { type: 'image/png' });
+    Object.defineProperty(oversizedBlob, 'size', { value: MAX_WALLPAPER_BLOB_BYTES + 1 });
+    await expect(saveWallpaperBlob(oversizedBlob)).rejects.toThrow(/12MB/);
+  });
+
+  it('scales SiteLogo shadow proportionally by glassMode & opacity and disables shadow inside containers', () => {
+    const base = {
+      isMini: false,
+      elevated: true,
+      neonGlow: false,
+      useSolidBg: false,
+      bgColor: '#0ea5e9',
+      iconOpacity: 100,
+    };
+    expect(computeSiteLogoShadow({ ...base, elevated: false, glassMode: 'dark-frost' })).toBe(
+      'none',
+    );
+    expect(computeSiteLogoShadow({ ...base, isMini: true, glassMode: 'dark-frost' })).toBe('none');
+
+    const lightShadow = computeSiteLogoShadow({ ...base, glassMode: 'light-frost' });
+    const crystalShadow = computeSiteLogoShadow({ ...base, glassMode: 'crystal' });
+    const darkShadow = computeSiteLogoShadow({ ...base, glassMode: 'dark-frost' });
+    const lowOpacityShadow = computeSiteLogoShadow({
+      ...base,
+      iconOpacity: 50,
+      glassMode: 'dark-frost',
+    });
+
+    expect(lightShadow).toContain('0.11');
+    expect(crystalShadow).toContain('0.15');
+    expect(darkShadow).toContain('0.2');
+    expect(lowOpacityShadow).toContain('0.1');
+  });
+
+  it('validates quick sites catalog, weather WMO visuals, target-desktop custom icon creation, and horizontal free-slot packing', () => {
+    expect(QUICK_SITES_CATALOG.length).toBeGreaterThanOrEqual(50);
+    const seenSiteIds = new Set<string>();
+    for (const site of QUICK_SITES_CATALOG) {
+      expect(seenSiteIds.has(site.id)).toBe(false);
+      seenSiteIds.add(site.id);
+      expect(isSafeHttpUrl(site.url)).toBe(true);
+      expect(/^#[0-9a-fA-F]{6}$/.test(site.bgColor)).toBe(true);
+      expect(site.name.zh.length).toBeGreaterThan(0);
+      expect(site.name.en.length).toBeGreaterThan(0);
+    }
+
+    expect(resolveWeatherVisual(0, 'zh').label).toBe('晴朗');
+    expect(resolveWeatherVisual(63, 'en').label).toBe('Rain');
+    expect(resolveWeatherVisual(95, 'zh').label).toBe('雷暴');
+
+    useAppStore.getState().resetToDefault();
+    const a = useAppStore.getState().addWidget('shortcut', null, {
+      config: {
+        name: 'NAS',
+        url: 'https://nas.example.com',
+        iconMode: 'monogram',
+        iconText: 'NAS',
+        textColor: '#fef08a',
+        bgColor: '#1e293b',
+      },
+    })!;
+    const b = useAppStore.getState().addWidget('shortcut', null, {
+      config: {
+        name: 'Blog',
+        url: 'https://blog.example.com',
+        iconMode: 'monogram',
+        iconText: '博客',
+        textColor: '#7dd3fc',
+        bgColor: '#334155',
+      },
+    })!;
+
+    const stateAfterAdd = useAppStore.getState();
+    expect(stateAfterAdd.widgets[a].config.iconText).toBe('NAS');
+    expect(stateAfterAdd.widgets[a].config.textColor).toBe('#fef08a');
+
+    const slotA = stateAfterAdd.layouts.lg.find((i) => i.i === a)!;
+    const slotB = stateAfterAdd.layouts.lg.find((i) => i.i === b)!;
+    expect(`${slotA.x}:${slotA.y}`).not.toBe(`${slotB.x}:${slotB.y}`);
+
+    // Merge and release preserves custom iconText and textColor
+    useAppStore.getState().mergeWidgetsIntoFolder(a, b, '自定义集合');
+    useAppStore.getState().releaseFolder(b);
+    const nasRestored = Object.values(useAppStore.getState().widgets).find(
+      (w) => w.type === 'shortcut' && w.config.name === 'NAS',
+    );
+    expect(nasRestored?.config.iconText).toBe('NAS');
+    expect(nasRestored?.config.textColor).toBe('#fef08a');
+
+    // Add directly to a non-active target desktop
+    const devDeskId = 'desktop-dev';
+    const remoteId = useAppStore.getState().addWidget('weather', null, {
+      targetDesktopId: devDeskId,
+    })!;
+    expect(useAppStore.getState().widgets[remoteId]).toBeUndefined();
+    const devDesk = useAppStore.getState().desktops.find((d) => d.id === devDeskId)!;
+    expect(devDesk.widgets[remoteId]?.type).toBe('weather');
   });
 });

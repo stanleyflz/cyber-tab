@@ -73,6 +73,71 @@
   color: rgba(15, 23, 42, 0.65);
 }
 
+/* Theme-linked light-frost contrast adaptation for floating modals, drawers, popovers & menus */
+[data-theme-surface='light-frost'] {
+  color-scheme: light;
+  color: #0f172a;
+}
+
+[data-theme-surface='light-frost']
+  .text-white:not([class*='bg-sky-500']):not([class*='bg-rose-500']):not([class*='bg-emerald-500']):not([class*='bg-red-500']):not([class*='bg-destructive']),
+[data-theme-surface='light-frost'] .text-slate-50,
+[data-theme-surface='light-frost'] .text-slate-100 {
+  color: #0f172a;
+}
+
+[data-theme-surface='light-frost'] .text-slate-200 {
+  color: #1e293b;
+}
+
+[data-theme-surface='light-frost'] .text-slate-300 {
+  color: #334155;
+}
+
+[data-theme-surface='light-frost'] .text-slate-400 {
+  color: #475569;
+}
+
+[data-theme-surface='light-frost'] .text-sky-300,
+[data-theme-surface='light-frost'] .text-cyan-300 {
+  color: #0284c7;
+}
+
+[data-theme-surface='light-frost'] .border-white\/10,
+[data-theme-surface='light-frost'] .border-white\/15,
+[data-theme-surface='light-frost'] .border-white\/20 {
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+[data-theme-surface='light-frost'] .bg-white\/\[0\.04\],
+[data-theme-surface='light-frost'] .bg-white\/\[0\.045\],
+[data-theme-surface='light-frost'] .bg-white\/5,
+[data-theme-surface='light-frost'] .bg-white\/10 {
+  background-color: rgba(15, 23, 42, 0.05);
+}
+
+[data-theme-surface='light-frost'] .bg-slate-900\/75,
+[data-theme-surface='light-frost'] .bg-slate-900\/80,
+[data-theme-surface='light-frost'] .bg-slate-950\/60,
+[data-theme-surface='light-frost'] .bg-slate-950\/70 {
+  background-color: rgba(255, 255, 255, 0.72);
+}
+
+[data-theme-surface='light-frost'] [role='menuitem']:focus,
+[data-theme-surface='light-frost'] [role='menuitem'][data-highlighted],
+[data-theme-surface='light-frost'] [role='option'][data-highlighted] {
+  background-color: rgba(15, 23, 42, 0.08);
+  color: #0f172a;
+}
+
+[data-theme-surface='light-frost'] [role='separator'] {
+  background-color: rgba(15, 23, 42, 0.1);
+}
+
+[data-sonner-toast] {
+  cursor: pointer;
+}
+
 /* react-grid-layout clean minimalist styling */
 .react-grid-layout {
   position: relative;
@@ -83,6 +148,12 @@
   transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
     width 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
     height 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* First frames after mounting a desktop: place items instantly (no fly-in from 0,0). */
+.rgl-instant .react-grid-item,
+.rgl-instant .react-grid-item.cssTransforms {
+  transition: none !important;
 }
 
 .react-grid-item.cssTransforms {
@@ -216,7 +287,8 @@ body {
   .animate-tile-jiggle {
     animation: none;
   }
-  .react-grid-item {
-    transition: none;
+  .react-grid-item,
+  .wallpaper-crossfade-layer {
+    transition: none !important;
   }
 }

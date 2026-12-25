@@ -18,7 +18,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { useI18n } from '@/core/i18n';
 import type { IconEntry } from '@/widgets/icon-grid/schema';
 import { SortableIconTile } from '@/widgets/icon-grid/SortableIconTile';
-import { SiteLogo } from '@/widgets/shortcut/SiteLogo';
+import { SiteLogo } from '@/components/shared/SiteLogo';
 import type { IconFolderConfig } from './schema';
 
 interface IconFolderModalProps {
@@ -111,7 +111,7 @@ export function IconFolderModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         onContextMenu={(e) => e.stopPropagation()}
-        className="max-w-xl rounded-[30px] border-white/20 bg-slate-900/75 p-6 shadow-2xl backdrop-blur-2xl"
+        className="max-w-xl rounded-[30px] p-6 shadow-2xl"
       >
         <div
           data-dialog-drag-handle="true"
@@ -201,6 +201,8 @@ export function IconFolderModal({
                     url={activeItem.url}
                     iconMode={activeItem.iconMode}
                     customIconUrl={activeItem.customIconUrl}
+                    iconText={activeItem.iconText}
+                    textColor={activeItem.textColor}
                     bgColor={activeItem.bgColor}
                     iconOpacity={config.iconOpacity}
                     tintLogoBackground={activeItem.tintLogoBackground}

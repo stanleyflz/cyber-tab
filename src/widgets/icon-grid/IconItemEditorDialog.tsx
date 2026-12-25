@@ -20,13 +20,13 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { useI18n } from '@/core/i18n';
 import { cn } from '@/lib/utils';
-import { extractHostname, normalizeTargetUrl } from '@/widgets/shortcut/logoResolver';
+import { extractHostname, normalizeTargetUrl } from '@/lib/logoResolver';
 import {
   SHORTCUT_COLOR_PRESETS,
   type ShortcutIconMode,
   type ShortcutShape,
 } from '@/widgets/shortcut/schema';
-import { SiteLogo } from '@/widgets/shortcut/SiteLogo';
+import { SiteLogo } from '@/components/shared/SiteLogo';
 import type { IconEntry } from './schema';
 
 interface IconItemEditorDialogProps {
@@ -51,6 +51,8 @@ export function IconItemEditorDialog({
   const [url, setUrl] = useState('');
   const [iconMode, setIconMode] = useState<ShortcutIconMode>('auto');
   const [customIconUrl, setCustomIconUrl] = useState('');
+  const [iconText, setIconText] = useState('');
+  const [textColor, setTextColor] = useState('#ffffff');
   const [bgColor, setBgColor] = useState('#38bdf8');
   const [tintLogoBackground, setTintLogoBackground] = useState(false);
   const [logoStatus, setLogoStatus] = useState<'logo' | 'monogram'>('monogram');
@@ -63,6 +65,8 @@ export function IconItemEditorDialog({
       setUrl(initialItem.url);
       setIconMode(initialItem.iconMode);
       setCustomIconUrl(initialItem.customIconUrl);
+      setIconText(initialItem.iconText ?? '');
+      setTextColor(initialItem.textColor ?? '#ffffff');
       setBgColor(initialItem.bgColor);
       setTintLogoBackground(initialItem.tintLogoBackground);
     } else {
@@ -70,6 +74,8 @@ export function IconItemEditorDialog({
       setUrl('');
       setIconMode('auto');
       setCustomIconUrl('');
+      setIconText('');
+      setTextColor('#ffffff');
       setBgColor('#38bdf8');
       setTintLogoBackground(false);
     }
@@ -104,6 +110,8 @@ export function IconItemEditorDialog({
       url: normalized,
       iconMode,
       customIconUrl: customIconUrl.trim(),
+      iconText: iconText.trim().slice(0, 6),
+      textColor,
       bgColor,
       tintLogoBackground,
     });
@@ -124,6 +132,8 @@ export function IconItemEditorDialog({
               url={url}
               iconMode={iconMode}
               customIconUrl={customIconUrl}
+              iconText={iconText}
+              textColor={textColor}
               bgColor={bgColor}
               iconOpacity={iconOpacity}
               tintLogoBackground={tintLogoBackground}

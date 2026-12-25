@@ -108,7 +108,7 @@ export function GroupContainer({ group }: GroupContainerProps) {
         boxShadow: glass.boxShadow,
       }}
       className={cn(
-        'flex h-full w-full flex-col overflow-hidden rounded-2xl border transition-all duration-200',
+        'flex h-full w-full flex-col overflow-hidden rounded-2xl border transition-[border-color,box-shadow,background-color] duration-200',
         editMode && [accent.borderActive, accent.glow],
         glass.isLight ? 'text-slate-900' : 'text-slate-100',
       )}

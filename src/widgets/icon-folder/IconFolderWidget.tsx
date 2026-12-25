@@ -1,7 +1,8 @@
-import { Check, FolderOpen, LayoutGrid, Maximize2, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Check, FolderOpen, FolderOutput, LayoutGrid, Pencil, Plus, Trash2 } from 'lucide-react';
 import { nanoid } from 'nanoid';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { SiteLogo } from '@/components/shared/SiteLogo';
 import {
   ContextMenu,
   ContextMenuContent,
@@ -12,17 +13,17 @@ import {
 import { WidgetLayoutMenuSection } from '@/components/ui/widget-layout-menu';
 import type { WidgetRenderProps } from '@/core/registry';
 import { useAppStore } from '@/core/store/useAppStore';
-import { cn } from '@/lib/utils';
+import { normalizeTargetUrl } from '@/lib/logoResolver';
+import { cn, getGlassSurfaceStyle } from '@/lib/utils';
 import { IconItemEditorDialog } from '@/widgets/icon-grid/IconItemEditorDialog';
 import type { IconEntry } from '@/widgets/icon-grid/schema';
-import { normalizeTargetUrl } from '@/widgets/shortcut/logoResolver';
-import { SiteLogo } from '@/widgets/shortcut/SiteLogo';
 import { IconFolderModal } from './IconFolderModal';
 import type { IconFolderConfig } from './schema';
 
 export function IconFolderWidget({
   id,
   config,
+  glassMode,
   locale,
   editMode,
   embedded,
@@ -33,6 +34,9 @@ export function IconFolderWidget({
   const openWidgetSettings = useAppStore((s) => s.openWidgetSettings);
   const removeWidget = useAppStore((s) => s.removeWidget);
   const toggleEditMode = useAppStore((s) => s.toggleEditMode);
+  const releaseFolder = useAppStore((s) => s.releaseFolder);
+  const glassBlur = useAppStore((s) => s.theme.glassBlur);
+  const cardOpacity = useAppStore((s) => s.theme.cardOpacity);
 
   const [folderOpen, setFolderOpen] = useState(false);
   const [editorOpen, setEditorOpen] = useState(false);
@@ -72,188 +76,175 @@ export function IconFolderWidget({
     toast.success(isZh ? '已删除图标集合' : 'Folder deleted');
   };
 
-  const layoutKind = embedded
-    ? '1x1'
-    : gridSize.w >= 3 && gridSize.h >= 2
-      ? '4x2'
-      : gridSize.w >= 2 && gridSize.h >= 2
-        ? '2x2'
-        : gridSize.w >= 2 && gridSize.h === 1
-          ? '2x1'
-          : gridSize.w === 1 && gridSize.h >= 2
-            ? '1x2'
-            : '1x1';
+  const handleReleaseFolder = () => {
+    setFolderOpen(false);
+    const count = releaseFolder(id);
+    toast.success(
+      isZh ? `已释放 ${count} 个图标到桌面` : `Released ${count} icon(s) to the desktop`,
+    );
+  };
+
+  const isExpanded = !embedded && (gridSize.w > 1 || gridSize.h > 1);
+  const folderGlass = getGlassSurfaceStyle(
+    glassMode,
+    Math.max(26, Math.min(72, cardOpacity)),
+    glassBlur,
+    { showBorder: true },
+  );
+  const folderShadow =
+    glassMode === 'light-frost'
+      ? '0 4px 14px rgba(15, 23, 42, 0.1)'
+      : glassMode === 'crystal'
+        ? '0 4px 16px rgba(2, 6, 23, 0.14), inset 0 1px 0 rgba(255,255,255,0.22)'
+        : '0 4px 16px rgba(2, 6, 23, 0.2)';
 
   const previewItems = config.items.slice(0, config.items.length > 4 ? 9 : 4);
   const isThreeByThree = config.items.length > 4;
 
   let triggerContent = null;
 
-  if (layoutKind === '2x1') {
-    const stripItems = config.items.slice(0, 4);
-    triggerContent = (
-      <button
-        type="button"
-        onClick={handleOpenFolder}
-        className="group/folder flex h-full w-full items-center justify-between gap-3 overflow-hidden rounded-[22px] border border-white/20 bg-slate-900/45 px-3.5 text-left shadow-lg backdrop-blur-xl transition-all duration-200 hover:-translate-y-0.5 hover:border-white/35"
-      >
-        <div className="min-w-0">
-          <div className="truncate text-sm font-semibold text-white">{config.title}</div>
-          <div className="text-[11px] text-slate-300/80">
-            {config.items.length} {isZh ? '个图标' : 'icons'}
-          </div>
-        </div>
-        <div className="flex shrink-0 items-center gap-1 rounded-xl border border-white/15 bg-white/10 p-1.5">
-          {stripItems.map((item) => (
-            <SiteLogo
-              key={item.id}
-              name={item.name}
-              url={item.url}
-              iconMode={item.iconMode}
-              customIconUrl={item.customIconUrl}
-              bgColor={item.bgColor}
-              iconOpacity={config.iconOpacity}
-              tintLogoBackground={item.tintLogoBackground}
-              iconShape={config.iconShape}
-              size="xs"
-            />
-          ))}
-        </div>
-      </button>
-    );
-  } else if (layoutKind === '1x2') {
-    const miniItems = config.items.slice(0, 6);
-    triggerContent = (
-      <button
-        type="button"
-        onClick={handleOpenFolder}
-        className="group/folder flex h-full w-full flex-col items-center justify-between overflow-hidden rounded-[22px] border border-white/20 bg-slate-900/45 p-3 shadow-lg backdrop-blur-xl transition-all duration-200 hover:-translate-y-0.5 hover:border-white/35"
-      >
-        <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-white/15 bg-white/10 p-2">
-          {miniItems.map((item) => (
-            <SiteLogo
-              key={item.id}
-              name={item.name}
-              url={item.url}
-              iconMode={item.iconMode}
-              customIconUrl={item.customIconUrl}
-              bgColor={item.bgColor}
-              iconOpacity={config.iconOpacity}
-              tintLogoBackground={item.tintLogoBackground}
-              iconShape={config.iconShape}
-              size="xs"
-            />
-          ))}
-        </div>
-        <div className="w-full min-w-0 text-center">
-          <div className="truncate text-xs font-semibold text-white">{config.title}</div>
-          <div className="text-[10px] text-slate-300/80">
-            {config.items.length} {isZh ? '项' : 'items'}
-          </div>
-        </div>
-      </button>
-    );
-  } else if (layoutKind === '2x2' || layoutKind === '4x2') {
-    const maxVisible = layoutKind === '4x2' ? 10 : 6;
-    const visibleItems = config.items.slice(0, maxVisible);
-    const overflowCount = Math.max(0, config.items.length - maxVisible);
+  if (isExpanded) {
+    const cols = Math.max(1, gridSize.w);
+    const rows = Math.max(1, gridSize.h);
+    const capacity = cols * rows;
+    const hasOverflow = config.items.length > capacity;
+    const visibleItems = config.items.slice(0, hasOverflow ? capacity - 1 : capacity);
+    const overflowItems = hasOverflow ? config.items.slice(capacity - 1) : [];
+    const overflowPreview = overflowItems.slice(0, overflowItems.length > 4 ? 9 : 4);
+    const overflowIsNine = overflowItems.length > 4;
+    const iconBoxClass =
+      'aspect-square h-[min(56px,100cqw,100cqh)] w-[min(56px,100cqw,100cqh)] shrink-0';
 
     triggerContent = (
-      <div className="flex h-full w-full flex-col overflow-hidden rounded-[26px] border border-white/20 bg-slate-900/45 p-3.5 shadow-xl backdrop-blur-xl">
-        <div className="mb-2.5 flex shrink-0 items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={handleOpenFolder}
-            className="flex min-w-0 items-center gap-2 text-left"
-          >
-            <span className="truncate text-sm font-semibold text-white">{config.title}</span>
-            <span className="rounded-full border border-white/15 bg-white/10 px-2 py-0.5 font-mono text-[10px] text-slate-200">
-              {config.items.length}
-            </span>
-          </button>
-          <div className="flex shrink-0 items-center gap-1" onMouseDown={(e) => e.stopPropagation()}>
-            <button
-              type="button"
-              onClick={() => {
-                setEditingItem(null);
-                setEditorOpen(true);
-              }}
-              aria-label={isZh ? '添加图标' : 'Add icon'}
-              className="flex h-6 w-6 items-center justify-center rounded-lg border border-white/15 bg-white/10 text-slate-100 transition-colors hover:bg-white/20"
-            >
-              <Plus className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={handleOpenFolder}
-              aria-label={isZh ? '展开集合' : 'Open folder'}
-              className="flex h-6 w-6 items-center justify-center rounded-lg border border-white/15 bg-white/10 text-slate-100 transition-colors hover:bg-white/20"
-            >
-              <Maximize2 className="h-3 w-3" />
-            </button>
-          </div>
-        </div>
-
+      <div
+        title={editMode ? (isZh ? '拖拽移动或右键调整布局' : 'Drag or right-click') : undefined}
+        className="group/folder flex h-full w-full min-w-0 flex-col items-center gap-0.5 overflow-hidden select-none"
+      >
         <div
-          className={cn(
-            'grid min-h-0 flex-1 content-start gap-2.5',
-            layoutKind === '4x2' ? 'grid-cols-5' : 'grid-cols-3',
-          )}
+          role="button"
+          tabIndex={0}
+          onClick={handleOpenFolder}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              handleOpenFolder();
+            }
+          }}
+          aria-label={isZh ? `打开集合 ${config.title}` : `Open folder ${config.title}`}
+          style={{
+            gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
+            gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`,
+            backgroundColor: folderGlass.backgroundColor,
+            backdropFilter: folderGlass.backdropFilter,
+            WebkitBackdropFilter: folderGlass.WebkitBackdropFilter,
+            borderColor: folderGlass.borderColor,
+            boxShadow: folderShadow,
+          }}
+          className="grid min-h-0 w-full flex-1 cursor-pointer gap-1 overflow-hidden rounded-[22px] border p-1.5 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 sm:rounded-[26px] sm:p-2"
         >
+          {config.items.length === 0 ? (
+            <div className="col-span-full row-span-full flex items-center justify-center">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (editMode) return;
+                  setEditingItem(null);
+                  setEditorOpen(true);
+                }}
+                aria-label={isZh ? '添加图标' : 'Add icon'}
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-white/15 text-white/80 transition-colors hover:bg-white/25"
+              >
+                <Plus className="h-5 w-5" />
+              </button>
+            </div>
+          ) : null}
+
           {visibleItems.map((item) => {
             const safeHref = normalizeTargetUrl(item.url) ?? '#';
             return (
-              <a
+              <div
                 key={item.id}
-                href={safeHref}
-                target={config.openInNewTab ? '_blank' : '_self'}
-                rel={config.openInNewTab ? 'noopener noreferrer' : undefined}
-                draggable={false}
-                onMouseDown={(e) => {
-                  if (!editMode) e.stopPropagation();
-                }}
-                onClick={(e) => {
-                  if (editMode || safeHref === '#') {
-                    e.preventDefault();
-                  }
-                }}
-                className="group/app flex flex-col items-center gap-1 transition-transform duration-150 hover:-translate-y-0.5"
+                className="flex min-h-0 min-w-0 items-center justify-center [container-type:size]"
               >
-                <SiteLogo
-                  name={item.name}
-                  url={item.url}
-                  iconMode={item.iconMode}
-                  customIconUrl={item.customIconUrl}
-                  bgColor={item.bgColor}
-                  iconOpacity={config.iconOpacity}
-                  tintLogoBackground={item.tintLogoBackground}
-                  iconShape={config.iconShape}
-                  size="sm"
-                />
-                {config.showTitle ? (
-                  <span className="max-w-full truncate text-[10px] font-medium text-slate-200">
-                    {item.name}
-                  </span>
-                ) : null}
-              </a>
+                <a
+                  href={safeHref}
+                  target={config.openInNewTab ? '_blank' : '_self'}
+                  rel={config.openInNewTab ? 'noopener noreferrer' : undefined}
+                  draggable={false}
+                  title={item.name}
+                  onMouseDown={(e) => {
+                    if (!editMode) e.stopPropagation();
+                  }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (editMode || safeHref === '#') {
+                      e.preventDefault();
+                    }
+                  }}
+                  className={cn(
+                    iconBoxClass,
+                    'block transition-transform duration-200 ease-out hover:-translate-y-0.5 hover:scale-105 active:scale-95',
+                  )}
+                >
+                  <SiteLogo
+                    name={item.name}
+                    url={item.url}
+                    iconMode={item.iconMode}
+                    customIconUrl={item.customIconUrl}
+                    iconText={item.iconText}
+                    textColor={item.textColor}
+                    bgColor={item.bgColor}
+                    iconOpacity={config.iconOpacity}
+                    tintLogoBackground={item.tintLogoBackground}
+                    iconShape={config.iconShape}
+                    size="md"
+                    glassMode={glassMode}
+                    elevated={false}
+                    className="h-full w-full"
+                  />
+                </a>
+              </div>
             );
           })}
 
-          {overflowCount > 0 ? (
-            <button
-              type="button"
-              onClick={handleOpenFolder}
-              className="flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5"
-            >
-              <div className="flex h-12 w-12 items-center justify-center rounded-[14px] border border-white/20 bg-white/12 font-mono text-xs font-semibold text-white">
-                +{overflowCount}
+          {hasOverflow ? (
+            <div className="flex min-h-0 min-w-0 items-center justify-center [container-type:size]">
+              <div
+                title={isZh ? `还有 ${overflowItems.length} 个` : `${overflowItems.length} more`}
+                className={cn(
+                  iconBoxClass,
+                  'grid place-items-center overflow-hidden rounded-[14px] border border-white/20 bg-white/10',
+                  overflowIsNine ? 'grid-cols-3 gap-0.5 p-1' : 'grid-cols-2 gap-1 p-1.5',
+                )}
+              >
+                {overflowPreview.map((item) => (
+                  <SiteLogo
+                    key={item.id}
+                    name={item.name}
+                    url={item.url}
+                    iconMode={item.iconMode}
+                    customIconUrl={item.customIconUrl}
+                    iconText={item.iconText}
+                    textColor={item.textColor}
+                    bgColor={item.bgColor}
+                    iconOpacity={config.iconOpacity}
+                    tintLogoBackground={item.tintLogoBackground}
+                    iconShape={config.iconShape}
+                    size={overflowIsNine ? 'xxs' : 'xs'}
+                    className="h-full w-full"
+                  />
+                ))}
               </div>
-              {config.showTitle ? (
-                <span className="text-[10px] text-slate-300">{isZh ? '更多' : 'More'}</span>
-              ) : null}
-            </button>
+            </div>
           ) : null}
         </div>
+
+        {config.showTitle ? (
+          <span className="max-w-full shrink-0 truncate rounded-md px-1 text-center text-[11px] font-medium leading-4 text-slate-100 [text-shadow:0_1px_3px_rgba(0,0,0,0.55)]">
+            {config.title}
+          </span>
+        ) : null}
       </div>
     );
   } else {
@@ -265,14 +256,26 @@ export function IconFolderWidget({
         className="group/folder flex h-full max-w-full flex-col items-center justify-center gap-0.5 overflow-hidden p-0 select-none focus-visible:outline-none"
       >
         <div
+          style={{
+            backgroundColor: folderGlass.backgroundColor,
+            backdropFilter: folderGlass.backdropFilter,
+            WebkitBackdropFilter: folderGlass.WebkitBackdropFilter,
+            borderColor: folderGlass.borderColor,
+            boxShadow: folderShadow,
+          }}
           className={cn(
-            'grid aspect-square shrink-0 place-items-center overflow-hidden rounded-[16px] border border-white/25 bg-white/15 shadow-[0_10px_28px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.28)] backdrop-blur-xl transition-transform duration-200 ease-out group-hover/folder:-translate-y-0.5 group-hover/folder:scale-105 group-active/folder:scale-95',
+            'grid aspect-square shrink-0 place-items-center overflow-hidden rounded-[16px] border transition-transform duration-200 ease-out group-hover/folder:-translate-y-0.5 group-hover/folder:scale-105 group-active/folder:scale-95',
             config.showTitle ? 'h-[min(60px,calc(100%-18px))]' : 'h-[min(66px,100%)]',
             isThreeByThree ? 'grid-cols-3 gap-0.5 p-1' : 'grid-cols-2 gap-1 p-1.5',
           )}
         >
           {previewItems.length === 0 ? (
-            <Plus className="col-span-2 row-span-2 h-5 w-5 text-white/70" />
+            <Plus
+              className={cn(
+                'col-span-2 row-span-2 h-5 w-5',
+                folderGlass.isLight ? 'text-slate-700/75' : 'text-white/75',
+              )}
+            />
           ) : (
             previewItems.map((item) => (
               <SiteLogo
@@ -281,11 +284,15 @@ export function IconFolderWidget({
                 url={item.url}
                 iconMode={item.iconMode}
                 customIconUrl={item.customIconUrl}
+                iconText={item.iconText}
+                textColor={item.textColor}
                 bgColor={item.bgColor}
                 iconOpacity={config.iconOpacity}
                 tintLogoBackground={item.tintLogoBackground}
                 iconShape={config.iconShape}
                 size={isThreeByThree ? 'xxs' : 'xs'}
+                glassMode={glassMode}
+                elevated={false}
                 className="h-full w-full"
               />
             ))
@@ -293,7 +300,7 @@ export function IconFolderWidget({
         </div>
 
         {config.showTitle ? (
-          <span className="max-w-[84px] shrink-0 truncate rounded-md px-1 text-center text-[11px] font-medium leading-4 text-slate-100 [text-shadow:0_1px_6px_rgba(0,0,0,0.8)]">
+          <span className="max-w-[84px] shrink-0 truncate rounded-md px-1 text-center text-[11px] font-medium leading-4 text-slate-100 [text-shadow:0_1px_3px_rgba(0,0,0,0.55)]">
             {config.title}
           </span>
         ) : null}
@@ -355,6 +362,13 @@ export function IconFolderWidget({
           </ContextMenuItem>
 
           <ContextMenuSeparator />
+
+          {!embedded ? (
+            <ContextMenuItem onClick={handleReleaseFolder}>
+              <FolderOutput className="h-3.5 w-3.5 text-slate-300" />
+              <span>{isZh ? '释放' : 'Release'}</span>
+            </ContextMenuItem>
+          ) : null}
 
           <ContextMenuItem
             className="text-rose-300 focus:bg-rose-500/20 focus:text-rose-100"

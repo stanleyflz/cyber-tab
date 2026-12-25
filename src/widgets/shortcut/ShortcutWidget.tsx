@@ -1,6 +1,7 @@
 import { Check, ExternalLink, LayoutGrid, Pencil, Trash2 } from 'lucide-react';
 import type { MouseEvent } from 'react';
 import { toast } from 'sonner';
+import { SiteLogo } from '@/components/shared/SiteLogo';
 import {
   ContextMenu,
   ContextMenuContent,
@@ -12,10 +13,9 @@ import { WidgetLayoutMenuSection } from '@/components/ui/widget-layout-menu';
 import { useI18n } from '@/core/i18n';
 import type { WidgetRenderProps } from '@/core/registry';
 import { useAppStore } from '@/core/store/useAppStore';
+import { extractHostname, normalizeTargetUrl } from '@/lib/logoResolver';
 import { cn } from '@/lib/utils';
-import { extractHostname, normalizeTargetUrl } from './logoResolver';
 import type { ShortcutConfig } from './schema';
-import { SiteLogo } from './SiteLogo';
 
 function hexToRgbTuple(hex: string): string {
   const clean = hex.replace('#', '');
@@ -28,6 +28,7 @@ function hexToRgbTuple(hex: string): string {
 export function ShortcutWidget({
   id,
   config,
+  glassMode,
   editMode,
   embedded,
   gridSize,
@@ -73,10 +74,13 @@ export function ShortcutWidget({
     url: config.url,
     iconMode: config.iconMode,
     customIconUrl: config.customIconUrl,
+    iconText: config.iconText,
+    textColor: config.textColor,
     bgColor: config.bgColor,
     iconOpacity: config.iconOpacity,
     tintLogoBackground: config.tintLogoBackground,
     iconShape: config.iconShape,
+    glassMode,
     neonGlow: isNeon,
   };
 
@@ -97,7 +101,7 @@ export function ShortcutWidget({
         className="group/shortcut flex h-full w-full items-center gap-3 overflow-hidden rounded-[22px] border border-white/15 px-3.5 shadow-lg backdrop-blur-xl transition-all duration-200 hover:-translate-y-0.5 hover:border-white/30"
       >
         <div className="shrink-0 transition-transform duration-200 group-hover/shortcut:scale-105">
-          <SiteLogo {...logoProps} size="sm" />
+          <SiteLogo {...logoProps} size="sm" elevated={false} />
         </div>
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-semibold text-white">{config.name}</div>
@@ -125,7 +129,7 @@ export function ShortcutWidget({
         className="group/shortcut flex h-full w-full flex-col items-center justify-center gap-2.5 overflow-hidden rounded-[22px] border border-white/15 p-3 text-center shadow-lg backdrop-blur-xl transition-all duration-200 hover:-translate-y-0.5 hover:border-white/30"
       >
         <div className="transition-transform duration-200 group-hover/shortcut:scale-105">
-          <SiteLogo {...logoProps} size="md" />
+          <SiteLogo {...logoProps} size="md" elevated={false} />
         </div>
         <div className="w-full min-w-0 space-y-0.5">
           <div className="truncate text-xs font-semibold text-white">{config.name}</div>
@@ -151,7 +155,7 @@ export function ShortcutWidget({
       >
         <div className="flex items-start justify-between gap-2">
           <div className="transition-transform duration-200 group-hover/shortcut:scale-105">
-            <SiteLogo {...logoProps} size="md" />
+            <SiteLogo {...logoProps} size="md" elevated={false} />
           </div>
           {!editMode ? (
             <ExternalLink className="h-4 w-4 text-slate-300 opacity-50 transition-opacity group-hover/shortcut:opacity-100" />
@@ -180,7 +184,7 @@ export function ShortcutWidget({
         className="group/shortcut flex h-full w-full items-center gap-4 overflow-hidden rounded-[26px] border border-white/18 px-5 py-4 shadow-xl backdrop-blur-xl transition-all duration-200 hover:-translate-y-0.5 hover:border-white/35"
       >
         <div className="shrink-0 transition-transform duration-200 group-hover/shortcut:scale-105">
-          <SiteLogo {...logoProps} size="lg" />
+          <SiteLogo {...logoProps} size="lg" elevated={false} />
         </div>
         <div className="min-w-0 flex-1 space-y-1">
           <div className="truncate text-lg font-semibold tracking-tight text-white">
@@ -212,7 +216,7 @@ export function ShortcutWidget({
         className="group/shortcut flex max-w-full items-center gap-2.5 rounded-full border border-white/15 px-2.5 py-1.5 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-white/30"
       >
         <div className="transition-transform duration-200 group-hover/shortcut:scale-105">
-          <SiteLogo {...logoProps} size="sm" />
+          <SiteLogo {...logoProps} size="sm" elevated={false} />
         </div>
         {config.showTitle ? (
           <div className="min-w-0 pr-1.5">
@@ -256,7 +260,7 @@ export function ShortcutWidget({
       >
         {embedded ? (
           <div className="transition-transform duration-200 ease-out group-hover/shortcut:-translate-y-1 group-hover/shortcut:scale-105 group-active/shortcut:scale-95">
-            <SiteLogo {...logoProps} size="sm" />
+            <SiteLogo {...logoProps} size="sm" elevated={false} />
           </div>
         ) : (
           <div
@@ -270,7 +274,7 @@ export function ShortcutWidget({
         )}
 
         {config.showTitle ? (
-          <span className="max-w-[84px] shrink-0 truncate rounded-md px-1 text-center text-[11px] font-medium leading-4 text-slate-100 [text-shadow:0_1px_6px_rgba(0,0,0,0.8)]">
+          <span className="max-w-[84px] shrink-0 truncate rounded-md px-1 text-center text-[11px] font-medium leading-4 text-slate-100 [text-shadow:0_1px_3px_rgba(0,0,0,0.55)]">
             {config.name}
           </span>
         ) : null}

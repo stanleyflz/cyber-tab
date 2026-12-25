@@ -24,7 +24,10 @@
 | `clock` | `card` | Minimal float, telemetry, flip cards, or terminal styles with multi-timezone & independent opacity |
 | `search` | `card` | Multi-engine search bar (soft pill, glass bar, or prompt) with quick switching & history |
 | `icon-grid` | `frameless` | Launchpad-style draggable icon dock with auto-fetched favicons & colored monogram fallback |
-| `shortcut` | `frameless` | Standalone customizable desktop shortcut icon with right-click quick menu |
+| `icon-folder` | `frameless` | iPad-style stackable icon folder supporting `1×1` preview, expanded grid layouts & release-to-canvas |
+| `shortcut` | `frameless` | Standalone customizable desktop shortcut icon with custom text/color, logo lookup & right-click menu |
+| `calendar` | `card` | Adaptive monthly calendar grid & today card |
+| `weather` | `card` | Live weather & multi-day forecast via Open-Meteo with global city search |
 | `news` | `card` | Cached tech feed aggregator (clean list, compact, or magazine cards) |
 
 ---

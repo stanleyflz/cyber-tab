@@ -70,7 +70,7 @@ export function DesktopGroupEditorPopover({
         side={side}
         align="center"
         sideOffset={14}
-        className="w-[320px] rounded-2xl border border-white/15 bg-slate-900/82 p-5 text-slate-100 shadow-2xl backdrop-blur-2xl"
+        className="w-[320px] rounded-2xl p-5 shadow-2xl"
       >
         <h3 className="mb-3.5 text-base font-medium text-white">
           {mode === 'create' ? t.sidebar.addGroup : t.sidebar.editGroup}

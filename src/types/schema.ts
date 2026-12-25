@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const CURRENT_SCHEMA_VERSION = 4;
+export const CURRENT_SCHEMA_VERSION = 6;
 
 export const LocaleSchema = z.enum(['zh', 'en']);
 export type Locale = z.infer<typeof LocaleSchema>;
@@ -56,6 +56,9 @@ export type WallpaperConfig = z.infer<typeof WallpaperConfigSchema>;
 export const SidebarPositionSchema = z.enum(['left', 'right', 'top', 'bottom']);
 export type SidebarPosition = z.infer<typeof SidebarPositionSchema>;
 
+export const DesktopSwitchEffectSchema = z.enum(['slide', 'glide', 'none']);
+export type DesktopSwitchEffect = z.infer<typeof DesktopSwitchEffectSchema>;
+
 export const SidebarConfigSchema = z.object({
   position: SidebarPositionSchema.default('left'),
   defaultExpanded: z.boolean().default(true),
@@ -71,6 +74,8 @@ export const ThemeConfigSchema = z.object({
   gridCols: z.number().int().min(8).max(24).default(12),
   rowHeight: z.number().int().min(48).max(120).default(88),
   gap: z.number().int().min(8).max(32).default(16),
+  swipeSwitchDesktop: z.boolean().default(true),
+  desktopSwitchEffect: DesktopSwitchEffectSchema.default('slide'),
   sidebar: SidebarConfigSchema.default({}),
 });
 export type ThemeConfig = z.infer<typeof ThemeConfigSchema>;

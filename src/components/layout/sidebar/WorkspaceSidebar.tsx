@@ -289,6 +289,8 @@ export function WorkspaceSidebar() {
       }
     }
 
+    if (theme.swipeSwitchDesktop === false) return;
+
     const now = Date.now();
     if (now - lastWheelAtRef.current < 320) return;
     if (Math.abs(event.deltaY) < 12) return;

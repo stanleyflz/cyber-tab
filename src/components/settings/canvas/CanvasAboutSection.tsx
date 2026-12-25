@@ -20,7 +20,7 @@ export function CanvasAboutSection() {
               {t.canvasSettings.aboutAppName}
             </div>
             <div className="text-xs text-slate-400">
-              {t.canvasSettings.aboutVersionLabel}: <span className="font-mono text-slate-200">1.0.0</span>
+              {t.canvasSettings.aboutVersionLabel}: <span className="font-mono text-slate-200">0.1.2</span>
             </div>
           </div>
         </div>

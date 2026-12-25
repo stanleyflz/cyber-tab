@@ -2,6 +2,7 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { ExternalLink, Pencil, Trash2, X } from 'lucide-react';
 import type { MouseEvent } from 'react';
+import { SiteLogo } from '@/components/shared/SiteLogo';
 import {
   ContextMenu,
   ContextMenuContent,
@@ -10,10 +11,10 @@ import {
   ContextMenuTrigger,
 } from '@/components/ui/context-menu';
 import { useI18n } from '@/core/i18n';
+import { normalizeTargetUrl } from '@/lib/logoResolver';
 import { cn } from '@/lib/utils';
-import { normalizeTargetUrl } from '@/widgets/shortcut/logoResolver';
+import type { GlassMode } from '@/types/schema';
 import type { ShortcutShape, ShortcutSize } from '@/widgets/shortcut/schema';
-import { SiteLogo } from '@/widgets/shortcut/SiteLogo';
 import type { IconEntry } from './schema';
 
 interface SortableIconTileProps {
@@ -24,6 +25,8 @@ interface SortableIconTileProps {
   showTitle: boolean;
   openInNewTab: boolean;
   editMode: boolean;
+  glassMode?: GlassMode;
+  elevated?: boolean;
   isLightGlass: boolean;
   onEdit: (item: IconEntry) => void;
   onDelete: (itemId: string) => void;
@@ -37,6 +40,8 @@ export function SortableIconTile({
   showTitle,
   openInNewTab,
   editMode,
+  glassMode = 'dark-frost',
+  elevated = true,
   isLightGlass,
   onEdit,
   onDelete,
@@ -124,11 +129,15 @@ export function SortableIconTile({
                 url={item.url}
                 iconMode={item.iconMode}
                 customIconUrl={item.customIconUrl}
+                iconText={item.iconText}
+                textColor={item.textColor}
                 bgColor={item.bgColor}
                 iconOpacity={iconOpacity}
                 tintLogoBackground={item.tintLogoBackground}
                 iconShape={iconShape}
                 size={iconSize}
+                glassMode={glassMode}
+                elevated={elevated}
               />
             </div>
 
@@ -138,7 +147,7 @@ export function SortableIconTile({
                   'max-w-[78px] truncate text-center text-[11px] font-medium leading-tight',
                   isLightGlass
                     ? 'text-slate-900'
-                    : 'text-slate-100 [text-shadow:0_1px_6px_rgba(0,0,0,0.75)]',
+                    : 'text-slate-100 [text-shadow:0_1px_3px_rgba(0,0,0,0.55)]',
                 )}
               >
                 {item.name}

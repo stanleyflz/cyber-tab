@@ -1,7 +1,8 @@
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import * as React from 'react';
-import { cn } from '@/lib/utils';
+import { useAppStore } from '@/core/store/useAppStore';
+import { ACCENT_PALETTES, cn, getModalGlassSurface } from '@/lib/utils';
 
 export const Sheet = DialogPrimitive.Root;
 export const SheetTrigger = DialogPrimitive.Trigger;
@@ -30,27 +31,50 @@ export interface SheetContentProps
 export const SheetContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   SheetContentProps
->(({ className, children, closeLabel = 'Close', ...props }, ref) => (
-  <DialogPrimitive.Portal>
-    <SheetOverlay />
-    <DialogPrimitive.Content
-      ref={ref}
-      className={cn(
-        'fixed inset-y-0 right-0 z-50 flex h-[100dvh] w-full max-w-[440px] flex-col border-l border-white/15 bg-slate-950/92 text-slate-100 shadow-2xl backdrop-blur-xl transition ease-in-out data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right data-[state=closed]:duration-200 data-[state=open]:duration-250',
-        className,
-      )}
-      {...props}
-    >
-      {children}
-      <DialogPrimitive.Close
-        aria-label={closeLabel}
-        className="absolute right-4 top-4 rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus:ring-2 focus:ring-cyan-400/60"
+>(({ className, children, closeLabel = 'Close', style, ...props }, ref) => {
+  const theme = useAppStore((s) => s.theme);
+  const surface = getModalGlassSurface(theme.glassMode, theme.cardOpacity, theme.glassBlur);
+  const accent = ACCENT_PALETTES[theme.accentColor];
+  const isLight = surface.isLight;
+
+  return (
+    <DialogPrimitive.Portal>
+      <SheetOverlay className={isLight ? 'bg-slate-900/35' : 'bg-slate-950/60'} />
+      <DialogPrimitive.Content
+        ref={ref}
+        data-theme-surface={theme.glassMode}
+        style={{
+          backgroundColor: surface.backgroundColor,
+          backdropFilter: surface.backdropFilter,
+          WebkitBackdropFilter: surface.WebkitBackdropFilter,
+          borderColor: surface.borderColor,
+          boxShadow: surface.boxShadow,
+          ...style,
+        }}
+        className={cn(
+          'fixed inset-y-0 right-0 z-50 flex h-[100dvh] w-full max-w-[440px] flex-col border-l shadow-2xl transition ease-in-out data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right data-[state=closed]:duration-200 data-[state=open]:duration-250',
+          isLight ? 'text-slate-900' : 'text-slate-100',
+          className,
+        )}
+        {...props}
       >
-        <X className="h-4 w-4" />
-      </DialogPrimitive.Close>
-    </DialogPrimitive.Content>
-  </DialogPrimitive.Portal>
-));
+        {children}
+        <DialogPrimitive.Close
+          aria-label={closeLabel}
+          className={cn(
+            'absolute right-4 top-4 rounded-lg p-1.5 transition-colors focus:outline-none focus:ring-2',
+            accent.ring,
+            isLight
+              ? 'text-slate-500 hover:bg-slate-900/10 hover:text-slate-900'
+              : 'text-slate-400 hover:bg-white/10 hover:text-white',
+          )}
+        >
+          <X className="h-4 w-4" />
+        </DialogPrimitive.Close>
+      </DialogPrimitive.Content>
+    </DialogPrimitive.Portal>
+  );
+});
 SheetContent.displayName = 'SheetContent';
 
 export function SheetHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {

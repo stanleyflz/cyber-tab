@@ -1,11 +1,12 @@
 import { motion } from 'framer-motion';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { type Layout, type Layouts, Responsive, WidthProvider } from 'react-grid-layout';
+import { ChevronDown, ChevronUp } from 'lucide-react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type Layout, type Layouts, Responsive } from 'react-grid-layout';
 import { toast } from 'sonner';
 import { useI18n } from '@/core/i18n';
 import { useAppStore } from '@/core/store/useAppStore';
 import { cn } from '@/lib/utils';
-import type { BreakpointKey, GridItemLayout } from '@/types/schema';
+import type { BreakpointKey, DesktopSwitchEffect, GridItemLayout } from '@/types/schema';
 import { GroupContainer } from './GroupContainer';
 import {
   clampSidebarSize,
@@ -17,7 +18,71 @@ import { widgetRegistry } from '@/core/registry';
 import { useViewport } from '@/lib/viewport';
 import { WidgetWrapper } from './WidgetWrapper';
 
-const ResponsiveGridLayout = WidthProvider(Responsive);
+const DESKTOP_TRANSITION_EASE = [0.22, 1, 0.36, 1] as const;
+
+interface DesktopTransitionContext {
+  dir: 1 | -1;
+  isMobile: boolean;
+  effect: DesktopSwitchEffect;
+}
+
+// Animate transform only (never `opacity < 1` on a parent of glass cards):
+// In Chromium/WebKit, `opacity < 1` creates a Backdrop Root that blocks descendant
+// `backdrop-filter: blur(...)` from sampling the wallpaper until the animation ends.
+const desktopPageVariants = {
+  enter: ({ dir, isMobile, effect }: DesktopTransitionContext) => {
+    if (effect === 'none') {
+      return { x: 0, y: 0 };
+    }
+    if (effect === 'slide') {
+      return isMobile
+        ? { x: dir > 0 ? '100%' : '-100%', y: 0 }
+        : { x: 0, y: dir > 0 ? '100dvh' : '-100dvh' };
+    }
+    return isMobile ? { x: dir * 36, y: 0 } : { x: 0, y: dir * 28 };
+  },
+  center: ({ effect }: DesktopTransitionContext) => ({
+    x: 0,
+    y: 0,
+    transition:
+      effect === 'none'
+        ? { duration: 0 }
+        : {
+            duration: effect === 'slide' ? 0.36 : 0.24,
+            ease: DESKTOP_TRANSITION_EASE,
+          },
+  }),
+};
+
+export const DESKTOP_WHEEL_SWITCH_THRESHOLD = 280;
+export const DESKTOP_BOUNDARY_SETTLE_MS = 380;
+const DESKTOP_WHEEL_IDLE_RESET_MS = 220;
+const DESKTOP_WHEEL_COOLDOWN_MS = 650;
+const DESKTOP_PULL_MAX_OFFSET_PX = 32;
+const MOBILE_SWIPE_SWITCH_THRESHOLD = 84;
+const MOBILE_SWIPE_MAX_OFFSET_PX = 40;
+
+/**
+ * Maps raw accumulated overscroll distance to a rubber-band damped pixel offset
+ * and normalized [0, 1] progress toward the desktop switch threshold.
+ */
+export function computeDampedPull(
+  accumulated: number,
+  threshold = DESKTOP_WHEEL_SWITCH_THRESHOLD,
+  maxOffset = DESKTOP_PULL_MAX_OFFSET_PX,
+): { offset: number; progress: number } {
+  if (accumulated === 0 || threshold <= 0) {
+    return { offset: 0, progress: 0 };
+  }
+  const sign = Math.sign(accumulated);
+  const progress = Math.min(1, Math.abs(accumulated) / threshold);
+  // Exponential resistance curve: responsive at first, progressively stiffer near threshold.
+  const damped = maxOffset * (1 - Math.exp(-progress * 2.2)) / (1 - Math.exp(-2.2));
+  return {
+    offset: sign * damped,
+    progress,
+  };
+}
 
 function toGridItems(items: Layout[]): GridItemLayout[] {
   return items.map((item) => ({
@@ -75,6 +140,7 @@ export function GridCanvas() {
   const cleanScreen = useAppStore((s) => s.cleanScreen);
   const sidebarExpanded = useAppStore((s) => s.sidebarExpanded);
   const activeDesktopId = useAppStore((s) => s.activeDesktopId);
+  const desktops = useAppStore((s) => s.desktops);
   const desktopTransitionDir = useAppStore((s) => s.desktopTransitionDir);
   const stepDesktop = useAppStore((s) => s.stepDesktop);
   const theme = useAppStore((s) => s.theme);
@@ -84,13 +150,27 @@ export function GridCanvas() {
   const updateLayouts = useAppStore((s) => s.updateLayouts);
   const mergeWidgetsIntoFolder = useAppStore((s) => s.mergeWidgetsIntoFolder);
 
+  const canvasMeasureRef = useRef<HTMLDivElement | null>(null);
+  // RGL mounts items with left/top then flips to CSS transforms; without this guard the
+  // `transform` transition makes every icon fly in from the top-left corner after a switch.
+  const [gridSettledDesktopId, setGridSettledDesktopId] = useState<string | null>(null);
+  const [canvasWidth, setCanvasWidth] = useState(0);
   const mountedDesktopRef = useRef<string | null>(null);
   const wheelAccRef = useRef(0);
+  const wheelResetTimerRef = useRef<number | null>(null);
   const lastSwitchAtRef = useRef(0);
-  const touchSwipeRef = useRef<{ x: number; y: number } | null>(null);
+  const lastPageScrollAtRef = useRef(0);
+  const touchSwipeRef = useRef<{ x: number; y: number; lockedAxis: 'x' | 'y' | null } | null>(null);
   const skipNextLayoutCommitRef = useRef(false);
   const [draggingMergeSourceId, setDraggingMergeSourceId] = useState<string | null>(null);
   const [mergeTargetId, setMergeTargetId] = useState<string | null>(null);
+  const [pullState, setPullState] = useState<{
+    dir: 0 | 1 | -1;
+    progress: number;
+    offsetY: number;
+    offsetX: number;
+    transition: 'pull' | 'snapback' | 'none';
+  }>({ dir: 0, progress: 0, offsetY: 0, offsetX: 0, transition: 'none' });
 
   const rootWidgets = useMemo(
     () => Object.values(widgets).filter((w) => !w.parentGroupId),
@@ -131,9 +211,52 @@ export function GridCanvas() {
     };
   }, [layouts, widgets]);
 
-  // Reset layout-mount guard when switching desktops so RGL initial mount never overwrites saved coords.
+  // Measure persistent canvas width once and keep synced across resizes / sidebar changes,
+  // avoiding WidthProvider's 1280px -> actualWidth post-mount layout shift on desktop switch.
+  useLayoutEffect(() => {
+    const node = canvasMeasureRef.current;
+    if (!node) return;
+    const measure = () => {
+      const next = Math.round(node.clientWidth);
+      if (next > 0) {
+        setCanvasWidth((prev) => (prev === next ? prev : next));
+      }
+    };
+    measure();
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(measure);
+      observer.observe(node);
+      return () => observer.disconnect();
+    }
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, []);
+
   useEffect(() => {
+    if (gridSettledDesktopId === activeDesktopId) return;
+    let raf2 = 0;
+    const raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => setGridSettledDesktopId(activeDesktopId));
+    });
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
+    };
+  }, [activeDesktopId, gridSettledDesktopId]);
+
+  // Reset layout-mount guard, pull transform (without snapback transition), & scroll position
+  // before paint when switching desktops so there is zero rebound or scroll jump.
+  useLayoutEffect(() => {
     mountedDesktopRef.current = null;
+    wheelAccRef.current = 0;
+    if (wheelResetTimerRef.current !== null) {
+      window.clearTimeout(wheelResetTimerRef.current);
+      wheelResetTimerRef.current = null;
+    }
+    setPullState({ dir: 0, progress: 0, offsetY: 0, offsetX: 0, transition: 'none' });
+    if (typeof window !== 'undefined' && window.scrollY > 0) {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
   }, [activeDesktopId]);
 
   useEffect(() => {
@@ -163,36 +286,109 @@ export function GridCanvas() {
     [],
   );
 
-  // Mouse wheel / trackpad gesture & Alt+Arrow shortcuts for switching desktops.
+  // Mouse wheel / trackpad gesture (with boundary settle & rubber-band damping) & Alt+Arrow shortcuts.
+  const swipeSwitchDesktop = theme.swipeSwitchDesktop ?? true;
+
   useEffect(() => {
+    const clearPull = (transition: 'snapback' | 'none' = 'snapback') => {
+      wheelAccRef.current = 0;
+      if (wheelResetTimerRef.current !== null) {
+        window.clearTimeout(wheelResetTimerRef.current);
+        wheelResetTimerRef.current = null;
+      }
+      setPullState((prev) =>
+        prev.dir === 0 &&
+        prev.progress === 0 &&
+        prev.offsetY === 0 &&
+        prev.offsetX === 0 &&
+        prev.transition === transition
+          ? prev
+          : { dir: 0, progress: 0, offsetY: 0, offsetX: 0, transition },
+      );
+    };
+
+    const handleScroll = () => {
+      lastPageScrollAtRef.current = Date.now();
+      if (wheelAccRef.current !== 0) {
+        clearPull();
+      }
+    };
+
     const handleWheel = (event: WheelEvent) => {
-      if (editMode || cleanScreen) return;
+      if (!swipeSwitchDesktop || editMode || cleanScreen || desktops.length <= 1) return;
       if (event.ctrlKey || event.metaKey) return;
+      if (Math.abs(event.deltaY) < 1) return;
       if (document.querySelector('[role="dialog"], [role="menu"]')) return;
       if (canAncestorScroll(event.target, event.deltaY)) return;
 
-      // Let the window itself scroll first if the current desktop is taller than the viewport.
-      const winScrollable = document.documentElement.scrollHeight > window.innerHeight + 6;
+      const now = Date.now();
+      const scrollRoot = document.scrollingElement ?? document.documentElement;
+      const maxScrollY = Math.max(0, scrollRoot.scrollHeight - window.innerHeight);
+      const winScrollable = maxScrollY > 6;
+
+      // Let the window itself scroll first if the current desktop has icons above or below.
       if (winScrollable) {
-        const atBottom =
-          event.deltaY > 0 && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 4;
-        const atTop = event.deltaY < 0 && window.scrollY <= 4;
-        if (!atBottom && !atTop) return;
+        const canScrollDown = event.deltaY > 0 && scrollRoot.scrollTop < maxScrollY - 4;
+        const canScrollUp = event.deltaY < 0 && scrollRoot.scrollTop > 4;
+        if (canScrollDown || canScrollUp) {
+          lastPageScrollAtRef.current = now;
+          clearPull();
+          return;
+        }
+        // Absorb trailing scroll momentum after reaching top/bottom so users can view edge icons first.
+        if (now - lastPageScrollAtRef.current < DESKTOP_BOUNDARY_SETTLE_MS) {
+          clearPull();
+          return;
+        }
       }
 
-      const now = Date.now();
-      if (now - lastSwitchAtRef.current < 420) {
-        wheelAccRef.current = 0;
+      if (now - lastSwitchAtRef.current < DESKTOP_WHEEL_COOLDOWN_MS) {
+        clearPull();
         return;
       }
 
-      wheelAccRef.current += event.deltaY;
-      if (Math.abs(wheelAccRef.current) >= 48) {
-        const dir: 1 | -1 = wheelAccRef.current > 0 ? 1 : -1;
+      // Reset accumulator cleanly if user reverses scroll direction.
+      if (
+        (wheelAccRef.current > 0 && event.deltaY < 0) ||
+        (wheelAccRef.current < 0 && event.deltaY > 0)
+      ) {
         wheelAccRef.current = 0;
+      }
+
+      // Cap single wheel event contribution so one fast notch never bypasses damping instantly.
+      const clampedDelta = Math.sign(event.deltaY) * Math.min(Math.abs(event.deltaY), 110);
+      wheelAccRef.current += clampedDelta;
+
+      if (wheelResetTimerRef.current !== null) {
+        window.clearTimeout(wheelResetTimerRef.current);
+      }
+      wheelResetTimerRef.current = window.setTimeout(() => {
+        wheelResetTimerRef.current = null;
+        wheelAccRef.current = 0;
+        setPullState({ dir: 0, progress: 0, offsetY: 0, offsetX: 0, transition: 'snapback' });
+      }, DESKTOP_WHEEL_IDLE_RESET_MS);
+
+      const dir: 1 | -1 = wheelAccRef.current > 0 ? 1 : -1;
+      const { offset, progress } = computeDampedPull(
+        wheelAccRef.current,
+        DESKTOP_WHEEL_SWITCH_THRESHOLD,
+        DESKTOP_PULL_MAX_OFFSET_PX,
+      );
+
+      if (Math.abs(wheelAccRef.current) >= DESKTOP_WHEEL_SWITCH_THRESHOLD) {
+        clearPull('none');
         lastSwitchAtRef.current = now;
         stepDesktop(dir);
+        return;
       }
+
+      setPullState({
+        dir,
+        progress,
+        offsetY: -offset,
+        offsetX: 0,
+        transition: 'pull',
+      });
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -210,13 +406,20 @@ export function GridCanvas() {
       }
     };
 
+    window.addEventListener('scroll', handleScroll, { passive: true });
     window.addEventListener('wheel', handleWheel, { passive: true });
     window.addEventListener('keydown', handleKeyDown);
     return () => {
+      window.removeEventListener('scroll', handleScroll);
       window.removeEventListener('wheel', handleWheel);
       window.removeEventListener('keydown', handleKeyDown);
+      if (wheelResetTimerRef.current !== null) {
+        window.clearTimeout(wheelResetTimerRef.current);
+        wheelResetTimerRef.current = null;
+      }
+      clearPull();
     };
-  }, [editMode, cleanScreen, stepDesktop]);
+  }, [swipeSwitchDesktop, editMode, cleanScreen, desktops.length, stepDesktop]);
 
   const handleLayoutChange = useCallback(
     (_current: Layout[], allLayouts: Layouts) => {
@@ -289,7 +492,13 @@ export function GridCanvas() {
       };
 
   const handleTouchStart = (event: React.TouchEvent<HTMLElement>) => {
-    if (editMode || cleanScreen || event.touches.length !== 1) {
+    if (
+      !swipeSwitchDesktop ||
+      editMode ||
+      cleanScreen ||
+      desktops.length <= 1 ||
+      event.touches.length !== 1
+    ) {
       touchSwipeRef.current = null;
       return;
     }
@@ -303,19 +512,90 @@ export function GridCanvas() {
       return;
     }
     const touch = event.touches[0];
-    touchSwipeRef.current = { x: touch.clientX, y: touch.clientY };
+    touchSwipeRef.current = { x: touch.clientX, y: touch.clientY, lockedAxis: null };
+  };
+
+  const handleTouchMove = (event: React.TouchEvent<HTMLElement>) => {
+    const start = touchSwipeRef.current;
+    if (!swipeSwitchDesktop || !start || editMode || cleanScreen || event.touches.length !== 1) {
+      return;
+    }
+    const touch = event.touches[0];
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+
+    if (!start.lockedAxis && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) {
+      start.lockedAxis = Math.abs(dx) > Math.abs(dy) * 1.4 ? 'x' : 'y';
+    }
+    if (start.lockedAxis !== 'x') return;
+
+    const { offset, progress } = computeDampedPull(
+      dx,
+      MOBILE_SWIPE_SWITCH_THRESHOLD,
+      MOBILE_SWIPE_MAX_OFFSET_PX,
+    );
+    setPullState({
+      dir: dx < 0 ? 1 : -1,
+      progress,
+      offsetY: 0,
+      offsetX: offset,
+      transition: 'pull',
+    });
   };
 
   const handleTouchEnd = (event: React.TouchEvent<HTMLElement>) => {
     const start = touchSwipeRef.current;
     touchSwipeRef.current = null;
-    if (!start || editMode || cleanScreen || event.changedTouches.length !== 1) return;
+    if (
+      !swipeSwitchDesktop ||
+      !start ||
+      editMode ||
+      cleanScreen ||
+      event.changedTouches.length !== 1
+    ) {
+      setPullState({ dir: 0, progress: 0, offsetY: 0, offsetX: 0, transition: 'snapback' });
+      return;
+    }
+    if (start.lockedAxis === 'y') {
+      setPullState({ dir: 0, progress: 0, offsetY: 0, offsetX: 0, transition: 'none' });
+      return;
+    }
     const touch = event.changedTouches[0];
     const dx = touch.clientX - start.x;
     const dy = touch.clientY - start.y;
-    if (Math.abs(dx) >= 56 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+    if (Math.abs(dx) >= MOBILE_SWIPE_SWITCH_THRESHOLD && Math.abs(dx) > Math.abs(dy) * 1.6) {
+      setPullState({ dir: 0, progress: 0, offsetY: 0, offsetX: 0, transition: 'none' });
       stepDesktop(dx < 0 ? 1 : -1);
+    } else {
+      setPullState({ dir: 0, progress: 0, offsetY: 0, offsetX: 0, transition: 'snapback' });
     }
+  };
+
+  const handleTouchCancel = () => {
+    touchSwipeRef.current = null;
+    setPullState({ dir: 0, progress: 0, offsetY: 0, offsetX: 0, transition: 'snapback' });
+  };
+
+  const targetPullDesktop = useMemo(() => {
+    if (pullState.dir === 0 || desktops.length <= 1) return null;
+    const curIdx = desktops.findIndex((d) => d.id === activeDesktopId);
+    if (curIdx === -1) return null;
+    const nextIdx = (((curIdx + pullState.dir) % desktops.length) + desktops.length) % desktops.length;
+    return desktops[nextIdx] ?? null;
+  }, [pullState.dir, desktops, activeDesktopId]);
+
+  const desktopSwitchEffect: DesktopSwitchEffect = theme.desktopSwitchEffect ?? 'slide';
+  const pullTransitionCss =
+    pullState.transition === 'pull'
+      ? 'transform 70ms cubic-bezier(0.22, 1, 0.36, 1)'
+      : pullState.transition === 'snapback'
+        ? 'transform 240ms cubic-bezier(0.22, 1, 0.36, 1)'
+        : 'none';
+  const showPullHint = !isMobile && pullState.progress > 0.14 && Boolean(targetPullDesktop);
+  const transitionCustom: DesktopTransitionContext = {
+    dir: desktopTransitionDir,
+    isMobile,
+    effect: desktopSwitchEffect,
   };
 
   return (
@@ -324,31 +604,46 @@ export function GridCanvas() {
       data-clean-surface={cleanScreen ? 'true' : undefined}
       style={mainStyle}
       onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
+      onTouchCancel={handleTouchCancel}
       className={cn(
-        'relative z-10 mx-auto min-h-[100dvh] w-full transition-all duration-300',
-        cleanScreen ? 'pointer-events-none scale-[0.985] opacity-0' : 'scale-100 opacity-100',
+        'relative z-10 mx-auto min-h-[100dvh] w-full overflow-clip transition-[opacity,transform] duration-300',
+        cleanScreen ? 'pointer-events-none scale-[0.985] opacity-0' : 'opacity-100',
         editMode && 'edit-mode-active',
       )}
     >
-      <motion.div
-        key={activeDesktopId}
-        initial={
-          isMobile
-            ? { opacity: 0, x: desktopTransitionDir * 28 }
-            : { opacity: 0, y: desktopTransitionDir * 24 }
-        }
-        animate={{ opacity: 1, x: 0, y: 0 }}
-        transition={{ duration: 0.22, ease: 'easeOut' }}
+      <div
+        ref={canvasMeasureRef}
+        className="relative w-full"
+        style={{
+          transform:
+            pullState.offsetY !== 0 || pullState.offsetX !== 0
+              ? `translate3d(${pullState.offsetX}px, ${pullState.offsetY}px, 0)`
+              : 'none',
+          transition: pullTransitionCss,
+        }}
       >
-        {totalItems === 0 ? (
-          <div className="flex min-h-[60vh] flex-col items-center justify-center gap-2 text-center">
-            <p className="text-sm font-medium text-slate-200">{t.canvas.emptyTitle}</p>
-            <p className="text-xs text-slate-300/80">{t.canvas.emptyDesc}</p>
-          </div>
-        ) : (
-          <ResponsiveGridLayout
-            className="layout min-h-[calc(100dvh-112px)]"
+        <motion.div
+          key={activeDesktopId}
+          custom={transitionCustom}
+          variants={desktopPageVariants}
+          initial={desktopSwitchEffect === 'none' ? false : 'enter'}
+          animate="center"
+          className="w-full"
+        >
+            {totalItems === 0 ? (
+              <div className="flex min-h-[60vh] flex-col items-center justify-center gap-2 text-center">
+                <p className="text-sm font-medium text-slate-200">{t.canvas.emptyTitle}</p>
+                <p className="text-xs text-slate-300/80">{t.canvas.emptyDesc}</p>
+              </div>
+            ) : canvasWidth > 0 ? (
+              <Responsive
+                width={canvasWidth}
+                className={cn(
+                  'layout min-h-[calc(100dvh-112px)]',
+                  gridSettledDesktopId !== activeDesktopId && 'rgl-instant',
+                )}
             layouts={effectiveLayouts}
             breakpoints={gridBreakpoints}
             cols={cols}
@@ -413,9 +708,36 @@ export function GridCanvas() {
                 <GroupContainer group={group} />
               </div>
             ))}
-          </ResponsiveGridLayout>
-        )}
-      </motion.div>
+              </Responsive>
+            ) : (
+              <div className="min-h-[calc(100dvh-112px)]" />
+            )}
+        </motion.div>
+      </div>
+
+      {showPullHint && targetPullDesktop ? (
+        <div
+          aria-hidden="true"
+          className={cn(
+            'pointer-events-none fixed left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full border border-white/20 bg-slate-900/70 px-3 py-1.5 text-xs text-slate-100 shadow-lg backdrop-blur-xl transition-opacity duration-150',
+            pullState.dir === 1 ? 'bottom-5' : 'top-5',
+          )}
+          style={{ opacity: Math.min(1, pullState.progress * 1.35) }}
+        >
+          {pullState.dir === 1 ? (
+            <ChevronDown className="h-3.5 w-3.5 text-sky-300" />
+          ) : (
+            <ChevronUp className="h-3.5 w-3.5 text-sky-300" />
+          )}
+          <span className="max-w-[120px] truncate font-medium">{targetPullDesktop.name}</span>
+          <span className="h-1 w-12 overflow-hidden rounded-full bg-white/15">
+            <span
+              className="block h-full rounded-full bg-sky-300 transition-[width] duration-75"
+              style={{ width: `${Math.round(pullState.progress * 100)}%` }}
+            />
+          </span>
+        </div>
+      ) : null}
     </main>
   );
 }

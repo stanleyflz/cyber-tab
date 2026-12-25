@@ -1,5 +1,5 @@
 import { ImageIcon } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import useSWR from 'swr';
 import { useI18n } from '@/core/i18n';
 import {
@@ -30,6 +30,9 @@ export const GRADIENT_PRESETS: Record<GradientPreset, { style: string }> = {
   },
 };
 
+const CROSSFADE_DURATION_MS = 750;
+const CROSSFADE_EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
+
 interface BingResponse {
   images?: Array<{
     url?: string;
@@ -37,6 +40,55 @@ interface BingResponse {
     title?: string;
     copyright?: string;
   }>;
+}
+
+interface WallpaperSlide {
+  id: number;
+  src: string;
+  caption?: string;
+}
+
+export type ImageLoaderFn = (url: string) => Promise<boolean>;
+
+function defaultImageLoader(src: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => {
+      if (typeof img.decode === 'function') {
+        void (async () => {
+          try {
+            await img.decode();
+          } catch {
+            // decode() can reject on certain formats even after onload succeeds
+          }
+          resolve(true);
+        })();
+      } else {
+        resolve(true);
+      }
+    };
+    img.onerror = () => resolve(false);
+    img.src = src;
+  });
+}
+
+/**
+ * Preloads candidate wallpaper URLs sequentially (e.g. 4K UHD followed by 1080p fallback)
+ * and resolves with the first URL that successfully loads and decodes.
+ */
+export async function preloadWallpaperCandidates(
+  candidates: string[],
+  loader: ImageLoaderFn = defaultImageLoader,
+): Promise<string | null> {
+  const seen = new Set<string>();
+  for (const url of candidates) {
+    if (!url || seen.has(url)) continue;
+    seen.add(url);
+    const loaded = await loader(url);
+    if (loaded) return url;
+  }
+  return null;
 }
 
 function toFullBingUrl(rawUrl: string): string {
@@ -112,113 +164,291 @@ async function fetchBingDailyWallpaper(
   }
 }
 
-export function WallpaperLayer() {
+export function useDailyWallpaper(enabled: boolean, dailyIndex: number) {
   const { t, intlLocale } = useI18n();
-  const wallpaper = useAppStore((s) => s.wallpaper);
-  const editMode = useAppStore((s) => s.editMode);
-  const [localObjectUrl, setLocalObjectUrl] = useState<string | null>(null);
-  const [imgLoadError, setImgLoadError] = useState(false);
-  const [useFallbackDaily, setUseFallbackDaily] = useState(false);
-
   const dateKey = getDateKey();
-  const dailyIndex = wallpaper.dailyIndex ?? 0;
-  const { data: dailyData } = useSWR(
-    wallpaper.mode === 'daily' ? ['bing-daily', dateKey, intlLocale, dailyIndex] : null,
+  return useSWR(
+    enabled ? ['bing-daily', dateKey, intlLocale, dailyIndex] : null,
     async ([, key, mkt, idx]) =>
       fetchBingDailyWallpaper(key, mkt, idx, t.canvasSettings.dailyFallbackTitle),
     {
       revalidateOnFocus: false,
       dedupingInterval: 60 * 60 * 1000,
+      keepPreviousData: true,
     },
   );
+}
+
+export function WallpaperLayer() {
+  const wallpaper = useAppStore((s) => s.wallpaper);
+  const editMode = useAppStore((s) => s.editMode);
+
+  const [localObjectUrl, setLocalObjectUrl] = useState<string | null>(null);
+  const [localLoading, setLocalLoading] = useState(false);
+
+  const [baseSlide, setBaseSlide] = useState<WallpaperSlide | null>(null);
+  const [baseVisible, setBaseVisible] = useState(true);
+  const [incomingSlide, setIncomingSlide] = useState<WallpaperSlide | null>(null);
+  const [incomingVisible, setIncomingVisible] = useState(false);
+
+  const nextSlideIdRef = useRef(1);
+  const activeSrcRef = useRef<string | null>(null);
+  const commitTimerRef = useRef<number | null>(null);
+  const fadeOutTimerRef = useRef<number | null>(null);
+  const ownedBlobUrlsRef = useRef<Set<string>>(new Set());
+
+  const dailyIndex = wallpaper.dailyIndex ?? 0;
+  const { data: dailyData } = useDailyWallpaper(wallpaper.mode === 'daily', dailyIndex);
 
   useEffect(() => {
     let active = true;
-    let createdUrl: string | null = null;
 
     const loadLocal = async () => {
       if (wallpaper.mode !== 'local' || !wallpaper.localBlobKey) {
+        setLocalLoading(false);
         setLocalObjectUrl(null);
         return;
       }
+      setLocalLoading(true);
       const blob = await loadWallpaperBlob(wallpaper.localBlobKey);
       if (!active) return;
       if (blob) {
-        createdUrl = URL.createObjectURL(blob);
+        const createdUrl = URL.createObjectURL(blob);
+        ownedBlobUrlsRef.current.add(createdUrl);
         setLocalObjectUrl(createdUrl);
-        setImgLoadError(false);
       } else {
         setLocalObjectUrl(null);
       }
+      setLocalLoading(false);
     };
 
     void loadLocal();
 
     return () => {
       active = false;
-      if (createdUrl) {
-        URL.revokeObjectURL(createdUrl);
-      }
     };
   }, [wallpaper.mode, wallpaper.localBlobKey]);
 
+  // Safely revoke blob URLs once no active or transitioning slide references them
   useEffect(() => {
-    setImgLoadError(false);
-    setUseFallbackDaily(false);
-  }, [wallpaper.mode, wallpaper.remoteUrl, wallpaper.dailyIndex, dailyData?.imageUrl]);
+    for (const url of Array.from(ownedBlobUrlsRef.current)) {
+      if (url !== localObjectUrl && url !== baseSlide?.src && url !== incomingSlide?.src) {
+        URL.revokeObjectURL(url);
+        ownedBlobUrlsRef.current.delete(url);
+      }
+    }
+  }, [localObjectUrl, baseSlide?.src, incomingSlide?.src]);
+
+  // Clean up timers and remaining blob URLs on unmount
+  useEffect(() => {
+    const ownedBlobs = ownedBlobUrlsRef.current;
+    return () => {
+      if (commitTimerRef.current !== null) {
+        window.clearTimeout(commitTimerRef.current);
+      }
+      if (fadeOutTimerRef.current !== null) {
+        window.clearTimeout(fadeOutTimerRef.current);
+      }
+      for (const url of ownedBlobs) {
+        URL.revokeObjectURL(url);
+      }
+      ownedBlobs.clear();
+    };
+  }, []);
+
+  let targetKind: 'none' | 'loading' | 'image' = 'none';
+  let candidateList: string[] = [];
+  let targetCaption: string | undefined;
+
+  if (wallpaper.mode === 'url') {
+    if (isSafeHttpUrl(wallpaper.remoteUrl)) {
+      targetKind = 'image';
+      candidateList = [wallpaper.remoteUrl];
+    }
+  } else if (wallpaper.mode === 'local') {
+    if (localLoading) {
+      targetKind = 'loading';
+    } else if (localObjectUrl) {
+      targetKind = 'image';
+      candidateList = [localObjectUrl];
+    }
+  } else if (wallpaper.mode === 'daily') {
+    if (dailyData?.imageUrl) {
+      targetKind = 'image';
+      candidateList = dailyData.fallbackUrl
+        ? [dailyData.imageUrl, dailyData.fallbackUrl]
+        : [dailyData.imageUrl];
+      targetCaption = dailyData.title || dailyData.copyright;
+    } else {
+      targetKind = 'loading';
+    }
+  }
+
+  const candidateKey = candidateList.join('\n');
+
+  useEffect(() => {
+    if (targetKind === 'loading') {
+      return;
+    }
+
+    if (targetKind === 'none') {
+      activeSrcRef.current = null;
+      if (commitTimerRef.current !== null) {
+        window.clearTimeout(commitTimerRef.current);
+        commitTimerRef.current = null;
+      }
+      setIncomingSlide(null);
+      setIncomingVisible(false);
+      setBaseVisible(false);
+
+      if (fadeOutTimerRef.current !== null) {
+        window.clearTimeout(fadeOutTimerRef.current);
+      }
+      fadeOutTimerRef.current = window.setTimeout(() => {
+        fadeOutTimerRef.current = null;
+        setBaseSlide(null);
+      }, CROSSFADE_DURATION_MS + 60);
+      return;
+    }
+
+    const candidates = candidateKey ? candidateKey.split('\n') : [];
+    if (candidates.length === 0) return;
+
+    if (activeSrcRef.current && candidates.includes(activeSrcRef.current)) {
+      if (fadeOutTimerRef.current !== null) {
+        window.clearTimeout(fadeOutTimerRef.current);
+        fadeOutTimerRef.current = null;
+      }
+      setBaseVisible(true);
+      return;
+    }
+
+    let cancelled = false;
+
+    const preloadAndSwap = async () => {
+      const loadedUrl = await preloadWallpaperCandidates(candidates);
+      if (cancelled || !loadedUrl) return;
+
+      if (fadeOutTimerRef.current !== null) {
+        window.clearTimeout(fadeOutTimerRef.current);
+        fadeOutTimerRef.current = null;
+      }
+
+      if (activeSrcRef.current === loadedUrl) {
+        setBaseVisible(true);
+        return;
+      }
+
+      activeSrcRef.current = loadedUrl;
+      const nextSlide: WallpaperSlide = {
+        id: nextSlideIdRef.current++,
+        src: loadedUrl,
+        caption: targetCaption,
+      };
+      setBaseVisible(true);
+      setIncomingVisible(false);
+      setIncomingSlide(nextSlide);
+    };
+
+    void preloadAndSwap();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [targetKind, candidateKey, targetCaption]);
+
+  useEffect(() => {
+    if (!incomingSlide) return;
+
+    let raf1 = 0;
+    let raf2 = 0;
+    raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        setIncomingVisible(true);
+      });
+    });
+
+    if (commitTimerRef.current !== null) {
+      window.clearTimeout(commitTimerRef.current);
+    }
+    commitTimerRef.current = window.setTimeout(() => {
+      commitTimerRef.current = null;
+      setBaseSlide(incomingSlide);
+      setBaseVisible(true);
+      setIncomingSlide(null);
+      setIncomingVisible(false);
+    }, CROSSFADE_DURATION_MS + 80);
+
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
+    };
+  }, [incomingSlide]);
 
   const fallbackGradient =
     GRADIENT_PRESETS[wallpaper.presetGradient]?.style ?? GRADIENT_PRESETS['cyber-abyss'].style;
 
-  let activeImageUrl: string | null = null;
-  if (wallpaper.mode === 'url' && isSafeHttpUrl(wallpaper.remoteUrl)) {
-    activeImageUrl = wallpaper.remoteUrl;
-  } else if (wallpaper.mode === 'local' && localObjectUrl) {
-    activeImageUrl = localObjectUrl;
-  } else if (wallpaper.mode === 'daily' && dailyData?.imageUrl) {
-    activeImageUrl =
-      useFallbackDaily && dailyData.fallbackUrl ? dailyData.fallbackUrl : dailyData.imageUrl;
-  }
+  const hasVisibleImage = Boolean((baseSlide && baseVisible) || incomingSlide);
+  const displayedSlide = incomingVisible && incomingSlide ? incomingSlide : baseSlide;
+  const displayedCaption = wallpaper.mode === 'daily' ? displayedSlide?.caption : undefined;
 
-  const showImage = Boolean(activeImageUrl) && !imgLoadError;
+  const baseScale = wallpaper.blur > 0 ? 1.04 : 1;
+  const incomingStartScale = wallpaper.blur > 0 ? 1.07 : 1.03;
+  const blurFilter = wallpaper.blur > 0 ? `blur(${wallpaper.blur}px)` : undefined;
 
   return (
     <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
       <div
-        className="absolute inset-0 transition-all duration-500"
+        className="absolute inset-0 transition-[background-color,opacity] duration-500"
         style={{
           background: wallpaper.mode === 'solid' ? wallpaper.solidColor : fallbackGradient,
         }}
       />
 
-      {showImage && activeImageUrl ? (
+      {baseSlide ? (
         <img
-          src={activeImageUrl}
+          key={`base-${baseSlide.id}`}
+          src={baseSlide.src}
           alt=""
-          onError={() => {
-            if (wallpaper.mode === 'daily' && !useFallbackDaily && dailyData?.fallbackUrl) {
-              setUseFallbackDaily(true);
-            } else {
-              setImgLoadError(true);
-            }
-          }}
-          className="absolute inset-0 h-full w-full object-cover object-center opacity-100 transition-opacity duration-500"
+          className="wallpaper-crossfade-layer absolute inset-0 h-full w-full object-cover object-center"
           style={{
-            filter: wallpaper.blur > 0 ? `blur(${wallpaper.blur}px)` : undefined,
-            transform: wallpaper.blur > 0 ? 'scale(1.04)' : undefined,
+            opacity: baseVisible ? 1 : 0,
+            filter: blurFilter,
+            transform: baseScale !== 1 ? `scale(${baseScale})` : undefined,
+            transition: `opacity ${CROSSFADE_DURATION_MS}ms ${CROSSFADE_EASING}`,
+          }}
+        />
+      ) : null}
+
+      {incomingSlide ? (
+        <img
+          key={`incoming-${incomingSlide.id}`}
+          src={incomingSlide.src}
+          alt=""
+          className="wallpaper-crossfade-layer absolute inset-0 h-full w-full object-cover object-center will-change-[opacity,transform]"
+          style={{
+            opacity: incomingVisible ? 1 : 0,
+            filter: blurFilter,
+            transform: incomingVisible
+              ? baseScale !== 1
+                ? `scale(${baseScale})`
+                : 'scale(1)'
+              : `scale(${incomingStartScale})`,
+            transition: `opacity ${CROSSFADE_DURATION_MS}ms ${CROSSFADE_EASING}, transform ${CROSSFADE_DURATION_MS}ms ${CROSSFADE_EASING}`,
           }}
         />
       ) : null}
 
       {/* Clean contrast dimmer overlay */}
       <div
-        className="absolute inset-0 transition-all duration-300"
+        className="absolute inset-0 transition-[background-color,opacity] duration-300"
         style={{
           background: `radial-gradient(circle at 50% 0%, rgba(15, 23, 42, ${Math.max(
             0.04,
             wallpaper.dimmer / 100 - 0.1,
           )}) 0%, rgba(15, 23, 42, ${Math.min(0.88, wallpaper.dimmer / 100 + 0.08)}) 100%)`,
-          backdropFilter: !showImage && wallpaper.blur > 0 ? `blur(${wallpaper.blur}px)` : undefined,
+          backdropFilter:
+            !hasVisibleImage && wallpaper.blur > 0 ? `blur(${wallpaper.blur}px)` : undefined,
         }}
       />
 
@@ -236,10 +466,10 @@ export function WallpaperLayer() {
       ) : null}
 
       {/* Daily photo subtle caption */}
-      {wallpaper.mode === 'daily' && dailyData && !imgLoadError ? (
-        <div className="fixed bottom-4 left-5 z-10 flex max-w-md items-center gap-2 rounded-full border border-white/15 bg-slate-900/45 px-3 py-1 text-[11px] text-slate-100 backdrop-blur-md">
+      {displayedCaption ? (
+        <div className="fixed bottom-4 left-5 z-10 flex max-w-md items-center gap-2 rounded-full border border-white/15 bg-slate-900/45 px-3 py-1 text-[11px] text-slate-100 backdrop-blur-md transition-opacity duration-500">
           <ImageIcon className="h-3 w-3 shrink-0 text-sky-200" />
-          <span className="truncate">{dailyData.title || dailyData.copyright}</span>
+          <span className="truncate">{displayedCaption}</span>
         </div>
       ) : null}
     </div>

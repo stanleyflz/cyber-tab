@@ -16,6 +16,10 @@ export interface AccentPalette {
   bgSoft: string;
   dot: string;
   primaryBtn: string;
+  lightText: string;
+  lightBgSoft: string;
+  lightBorderActive: string;
+  lightPrimaryBtn: string;
 }
 
 export const ACCENT_PALETTES: Record<AccentColor, AccentPalette> = {
@@ -29,6 +33,11 @@ export const ACCENT_PALETTES: Record<AccentColor, AccentPalette> = {
     bgSoft: 'bg-sky-400/15',
     dot: 'bg-sky-400',
     primaryBtn: 'bg-sky-400/20 text-sky-100 border-sky-300/45 hover:bg-sky-400/30',
+    lightText: 'text-sky-700',
+    lightBgSoft: 'bg-sky-500/12',
+    lightBorderActive: 'border-sky-500/35',
+    lightPrimaryBtn:
+      'bg-sky-500/15 text-sky-700 border-sky-500/35 hover:bg-sky-500/25 hover:border-sky-500/55',
   },
   cyan: {
     id: 'cyan',
@@ -40,6 +49,11 @@ export const ACCENT_PALETTES: Record<AccentColor, AccentPalette> = {
     bgSoft: 'bg-cyan-300/15',
     dot: 'bg-cyan-300',
     primaryBtn: 'bg-cyan-300/20 text-cyan-50 border-cyan-200/45 hover:bg-cyan-300/30',
+    lightText: 'text-cyan-700',
+    lightBgSoft: 'bg-cyan-500/12',
+    lightBorderActive: 'border-cyan-500/35',
+    lightPrimaryBtn:
+      'bg-cyan-500/15 text-cyan-700 border-cyan-500/35 hover:bg-cyan-500/25 hover:border-cyan-500/55',
   },
   violet: {
     id: 'violet',
@@ -51,6 +65,11 @@ export const ACCENT_PALETTES: Record<AccentColor, AccentPalette> = {
     bgSoft: 'bg-violet-400/15',
     dot: 'bg-violet-400',
     primaryBtn: 'bg-violet-400/20 text-violet-100 border-violet-300/45 hover:bg-violet-400/30',
+    lightText: 'text-violet-700',
+    lightBgSoft: 'bg-violet-500/12',
+    lightBorderActive: 'border-violet-500/35',
+    lightPrimaryBtn:
+      'bg-violet-500/15 text-violet-700 border-violet-500/35 hover:bg-violet-500/25 hover:border-violet-500/55',
   },
   emerald: {
     id: 'emerald',
@@ -62,6 +81,11 @@ export const ACCENT_PALETTES: Record<AccentColor, AccentPalette> = {
     bgSoft: 'bg-emerald-400/15',
     dot: 'bg-emerald-400',
     primaryBtn: 'bg-emerald-400/20 text-emerald-100 border-emerald-300/45 hover:bg-emerald-400/30',
+    lightText: 'text-emerald-700',
+    lightBgSoft: 'bg-emerald-500/12',
+    lightBorderActive: 'border-emerald-500/35',
+    lightPrimaryBtn:
+      'bg-emerald-500/15 text-emerald-700 border-emerald-500/35 hover:bg-emerald-500/25 hover:border-emerald-500/55',
   },
   amber: {
     id: 'amber',
@@ -73,6 +97,11 @@ export const ACCENT_PALETTES: Record<AccentColor, AccentPalette> = {
     bgSoft: 'bg-amber-400/15',
     dot: 'bg-amber-400',
     primaryBtn: 'bg-amber-400/20 text-amber-100 border-amber-300/45 hover:bg-amber-400/30',
+    lightText: 'text-amber-700',
+    lightBgSoft: 'bg-amber-500/12',
+    lightBorderActive: 'border-amber-500/35',
+    lightPrimaryBtn:
+      'bg-amber-500/15 text-amber-700 border-amber-500/35 hover:bg-amber-500/25 hover:border-amber-500/55',
   },
   rose: {
     id: 'rose',
@@ -84,6 +113,11 @@ export const ACCENT_PALETTES: Record<AccentColor, AccentPalette> = {
     bgSoft: 'bg-rose-400/15',
     dot: 'bg-rose-400',
     primaryBtn: 'bg-rose-400/20 text-rose-100 border-rose-300/45 hover:bg-rose-400/30',
+    lightText: 'text-rose-700',
+    lightBgSoft: 'bg-rose-500/12',
+    lightBorderActive: 'border-rose-500/35',
+    lightPrimaryBtn:
+      'bg-rose-500/15 text-rose-700 border-rose-500/35 hover:bg-rose-500/25 hover:border-rose-500/55',
   },
 };
 
@@ -153,6 +187,40 @@ export function getGlassSurfaceStyle(
       alpha > 0 ? '0 10px 32px rgba(2, 6, 23, 0.28), inset 0 1px 0 rgba(255,255,255,0.1)' : 'none',
     isLight: false,
   };
+}
+
+/**
+ * Generates theme-linked glass surface styles for floating modals (e.g., Widget Library),
+ * keeping legibility floors across all 3 glass modes while responding to cardOpacity & glassBlur.
+ */
+export function getModalGlassSurface(
+  glassMode: GlassMode,
+  cardOpacity: number,
+  glassBlur: number,
+): GlassSurfaceStyle {
+  const safeBlur = Math.max(0, Math.min(40, glassBlur));
+  const filter = safeBlur > 0 ? `blur(${safeBlur}px) saturate(155%)` : 'none';
+
+  if (glassMode === 'light-frost') {
+    const alpha = Math.max(0.76, Math.min(0.95, 0.76 + (cardOpacity / 100) * 0.19));
+    return {
+      backgroundColor: `rgba(248, 250, 252, ${alpha})`,
+      backdropFilter: filter,
+      WebkitBackdropFilter: filter,
+      borderColor: 'rgba(255, 255, 255, 0.72)',
+      boxShadow:
+        '0 24px 60px rgba(15, 23, 42, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.85)',
+      isLight: true,
+    };
+  }
+
+  if (glassMode === 'crystal') {
+    const modalOpacity = Math.max(54, Math.min(90, cardOpacity + 24));
+    return getGlassSurfaceStyle('crystal', modalOpacity, safeBlur, { showBorder: true });
+  }
+
+  const modalOpacity = Math.max(76, Math.min(96, cardOpacity + 38));
+  return getGlassSurfaceStyle('dark-frost', modalOpacity, safeBlur, { showBorder: true });
 }
 
 export function isSafeHttpUrl(raw: string): boolean {

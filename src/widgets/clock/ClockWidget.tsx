@@ -326,9 +326,9 @@ export function ClockWidget({ config, accentColor, embedded }: WidgetRenderProps
           </div>
           <div className="h-1 w-full overflow-hidden rounded-full bg-white/15">
             <div
-              className="h-full rounded-full transition-all duration-1000"
+              className="h-full w-full origin-left rounded-full transition-transform duration-700 ease-out"
               style={{
-                width: `${formatted.dayProgress}%`,
+                transform: `scaleX(${Math.max(0, Math.min(1, formatted.dayProgress / 100))})`,
                 backgroundColor: accent.hex,
               }}
             />

@@ -430,6 +430,8 @@ export function createDefaultDesktopState(): AppPersistedState {
       gridCols: 12,
       rowHeight: 88,
       gap: 16,
+      swipeSwitchDesktop: true,
+      desktopSwitchEffect: 'slide',
       sidebar: {
         position: 'left',
         defaultExpanded: true,
@@ -483,7 +485,11 @@ interface AppActions {
   deleteDesktop: (desktopId: string) => void;
   reorderDesktops: (orderedIds: string[]) => void;
 
-  addWidget: (type: string, targetGroupId?: string | null) => string | null;
+  addWidget: (
+    type: string,
+    targetGroupId?: string | null,
+    options?: { config?: Record<string, unknown>; targetDesktopId?: string | null },
+  ) => string | null;
   updateWidgetConfig: (widgetId: string, config: Record<string, unknown>) => void;
   patchWidgetConfig: (widgetId: string, partial: Record<string, unknown>) => void;
   updateWidgetAppearance: (widgetId: string, appearance: WidgetAppearance) => void;
@@ -498,6 +504,8 @@ interface AppActions {
     targetId: string,
     defaultFolderTitle?: string,
   ) => 'created' | 'added' | null;
+  /** Release every icon of an icon-folder back onto the canvas as standalone shortcuts. */
+  releaseFolder: (folderId: string) => number;
 
   addGroup: (title?: string) => string;
   renameGroup: (groupId: string, title: string) => void;
@@ -523,6 +531,37 @@ function findBottomY(items: GridItemLayout[]): number {
   return maxY;
 }
 
+function findFreeRectSlot(
+  items: GridItemLayout[],
+  cols: number,
+  w: number,
+  h: number,
+): { x: number; y: number } {
+  const occupied = new Set<string>();
+  for (const item of items) {
+    markOccupied(occupied, item);
+  }
+  const bottomY = findBottomY(items);
+  const maxX = Math.max(0, cols - w);
+  for (let y = 0; y <= bottomY + 1; y += 1) {
+    for (let x = 0; x <= maxX; x += 1) {
+      let fits = true;
+      for (let dy = 0; dy < h && fits; dy += 1) {
+        for (let dx = 0; dx < w; dx += 1) {
+          if (occupied.has(`${x + dx}:${y + dy}`)) {
+            fits = false;
+            break;
+          }
+        }
+      }
+      if (fits) {
+        return { x, y };
+      }
+    }
+  }
+  return { x: 0, y: bottomY };
+}
+
 function appendToLayouts(
   layouts: BreakpointsLayout,
   id: string,
@@ -542,14 +581,16 @@ function appendToLayouts(
   for (const { bp, cols } of specs) {
     const targetSize = bp === 'xs' && mobileSize ? mobileSize : size;
     const w = Math.min(targetSize.w, cols);
+    const h = targetSize.h;
     const minW = bp === 'xs' ? Math.min(w, minSize.w, cols) : Math.min(minSize.w, cols);
     const maxW = maxSize ? Math.min(maxSize.w, cols) : undefined;
+    const slot = findFreeRectSlot(layouts[bp], cols, w, h);
     layouts[bp].push({
       i: id,
-      x: 0,
-      y: findBottomY(layouts[bp]),
+      x: slot.x,
+      y: slot.y,
       w,
-      h: targetSize.h,
+      h,
       minW,
       minH: minSize.h,
       maxW,
@@ -563,6 +604,30 @@ function removeFromLayouts(layouts: BreakpointsLayout, id: string): void {
   layouts.md = layouts.md.filter((item) => item.i !== id);
   layouts.sm = layouts.sm.filter((item) => item.i !== id);
   layouts.xs = layouts.xs.filter((item) => item.i !== id);
+}
+
+/**
+ * Finds the first free 1x1 cell scanning row-major starting from `startY`.
+ */
+function findFreeUnitCell(
+  occupied: Set<string>,
+  cols: number,
+  startY: number,
+): { x: number; y: number } {
+  for (let y = Math.max(0, startY); y < startY + 500; y += 1) {
+    for (let x = 0; x < cols; x += 1) {
+      if (!occupied.has(`${x}:${y}`)) return { x, y };
+    }
+  }
+  return { x: 0, y: startY + 500 };
+}
+
+function markOccupied(occupied: Set<string>, item: { x: number; y: number; w: number; h: number }) {
+  for (let dy = 0; dy < item.h; dy += 1) {
+    for (let dx = 0; dx < item.w; dx += 1) {
+      occupied.add(`${item.x + dx}:${item.y + dy}`);
+    }
+  }
 }
 
 function clonePlain<T>(value: T): T {
@@ -723,10 +788,11 @@ export const useAppStore = create<AppStore>()(
 
       stepDesktop: (delta) =>
         set((state) => {
-          if (state.desktops.length <= 1) return;
+          const count = state.desktops.length;
+          if (count <= 1) return;
           const curIdx = state.desktops.findIndex((d) => d.id === state.activeDesktopId);
           if (curIdx === -1) return;
-          const nextIdx = Math.max(0, Math.min(state.desktops.length - 1, curIdx + delta));
+          const nextIdx = (((curIdx + delta) % count) + count) % count;
           if (nextIdx === curIdx) return;
           syncActiveDesktop(state);
           state.desktopTransitionDir = delta;
@@ -835,14 +901,51 @@ export const useAppStore = create<AppStore>()(
           state.desktops = next;
         }),
 
-      addWidget: (type, targetGroupId = null) => {
+      addWidget: (type, targetGroupId = null, options) => {
         const def = widgetRegistry.get(type);
         if (!def) return null;
         const id = `${type}-${nanoid(8)}`;
-        const resolvedGroupId =
-          targetGroupId && get().groups[targetGroupId] ? targetGroupId : null;
+        const baseDefault = clonePlain(def.defaultConfig) as Record<string, unknown>;
+        const initialConfig = options?.config
+          ? (widgetRegistry.resolveConfig(def.type, {
+              ...baseDefault,
+              ...options.config,
+            }) as Record<string, unknown>)
+          : baseDefault;
 
         set((state) => {
+          const requestedDesktopId = options?.targetDesktopId ?? null;
+          const targetDesk =
+            !targetGroupId && requestedDesktopId && requestedDesktopId !== state.activeDesktopId
+              ? state.desktops.find((d) => d.id === requestedDesktopId)
+              : undefined;
+
+          if (targetDesk) {
+            targetDesk.widgets[id] = {
+              id,
+              type: def.type,
+              parentGroupId: null,
+              appearance: {
+                ...DEFAULT_WIDGET_APPEARANCE,
+                ...def.defaultAppearance,
+              },
+              config: initialConfig,
+            };
+            appendToLayouts(
+              targetDesk.layouts,
+              id,
+              def.defaultSize,
+              def.minSize ?? { w: 2, h: 2 },
+              state.theme.gridCols,
+              def.maxSize,
+              def.mobileSize,
+            );
+            return;
+          }
+
+          const resolvedGroupId =
+            targetGroupId && state.groups[targetGroupId] ? targetGroupId : null;
+
           state.widgets[id] = {
             id,
             type: def.type,
@@ -851,7 +954,7 @@ export const useAppStore = create<AppStore>()(
               ...DEFAULT_WIDGET_APPEARANCE,
               ...def.defaultAppearance,
             },
-            config: structuredClone(def.defaultConfig) as Record<string, unknown>,
+            config: initialConfig,
           };
 
           if (resolvedGroupId) {
@@ -1208,6 +1311,11 @@ export const useAppStore = create<AppStore>()(
                     ? cfg.iconMode
                     : 'auto',
                 customIconUrl: typeof cfg.customIconUrl === 'string' ? cfg.customIconUrl : '',
+                iconText: typeof cfg.iconText === 'string' ? cfg.iconText.slice(0, 6) : '',
+                textColor:
+                  typeof cfg.textColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(cfg.textColor)
+                    ? cfg.textColor
+                    : '#ffffff',
                 bgColor:
                   typeof cfg.bgColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(cfg.bgColor)
                     ? cfg.bgColor
@@ -1263,6 +1371,91 @@ export const useAppStore = create<AppStore>()(
         });
 
         return outcome;
+      },
+
+      releaseFolder: (folderId) => {
+        let released = 0;
+        set((state) => {
+          const folder = state.widgets[folderId];
+          if (!folder || folder.type !== 'icon-folder' || folder.parentGroupId) return;
+          const shortcutDef = widgetRegistry.get('shortcut');
+          if (!shortcutDef) return;
+
+          const rawItems = Array.isArray(folder.config.items) ? folder.config.items : [];
+          const items = clonePlain(rawItems) as Array<Record<string, unknown>>;
+          const folderCfg = folder.config;
+          const baseConfig = clonePlain(shortcutDef.defaultConfig) as Record<string, unknown>;
+
+          const colsMap: Record<BreakpointKey, number> = {
+            lg: state.theme.gridCols,
+            md: Math.min(10, state.theme.gridCols),
+            sm: Math.min(6, state.theme.gridCols),
+            xs: 4,
+          };
+
+          const anchors: Partial<Record<BreakpointKey, { x: number; y: number }>> = {};
+          const occupancy: Partial<Record<BreakpointKey, Set<string>>> = {};
+          for (const bp of ['lg', 'md', 'sm', 'xs'] as BreakpointKey[]) {
+            const folderItem = state.layouts[bp].find((entry) => entry.i === folderId);
+            anchors[bp] = folderItem ? { x: folderItem.x, y: folderItem.y } : undefined;
+            const occupied = new Set<string>();
+            for (const entry of state.layouts[bp]) {
+              if (entry.i !== folderId) markOccupied(occupied, entry);
+            }
+            occupancy[bp] = occupied;
+          }
+
+          for (const item of items) {
+            const id = `shortcut-${nanoid(8)}`;
+            state.widgets[id] = {
+              id,
+              type: 'shortcut',
+              parentGroupId: null,
+              appearance: {
+                ...DEFAULT_WIDGET_APPEARANCE,
+                ...shortcutDef.defaultAppearance,
+              },
+              config: {
+                ...baseConfig,
+                name: typeof item.name === 'string' && item.name ? item.name : 'Site',
+                url: typeof item.url === 'string' && item.url ? item.url : 'https://github.com',
+                iconMode: item.iconMode ?? 'auto',
+                customIconUrl: typeof item.customIconUrl === 'string' ? item.customIconUrl : '',
+                iconText: typeof item.iconText === 'string' ? item.iconText.slice(0, 6) : '',
+                textColor:
+                  typeof item.textColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(item.textColor)
+                    ? item.textColor
+                    : '#ffffff',
+                bgColor: typeof item.bgColor === 'string' ? item.bgColor : '#0ea5e9',
+                tintLogoBackground: Boolean(item.tintLogoBackground),
+                iconShape: folderCfg.iconShape ?? baseConfig.iconShape,
+                iconOpacity: folderCfg.iconOpacity ?? baseConfig.iconOpacity,
+                openInNewTab: Boolean(folderCfg.openInNewTab),
+              },
+            };
+
+            for (const bp of ['lg', 'md', 'sm', 'xs'] as BreakpointKey[]) {
+              const occupied = occupancy[bp]!;
+              const anchor = anchors[bp];
+              const cell =
+                anchor && !occupied.has(`${anchor.x}:${anchor.y}`)
+                  ? anchor
+                  : findFreeUnitCell(occupied, colsMap[bp], anchor?.y ?? 0);
+              const entry = { i: id, x: cell.x, y: cell.y, w: 1, h: 1, minW: 1, minH: 1 };
+              markOccupied(occupied, entry);
+              state.layouts[bp].push(entry);
+            }
+            released += 1;
+          }
+
+          removeFromLayouts(state.layouts, folderId);
+          delete state.widgets[folderId];
+          if (state.activeWidgetSettingsId === folderId) {
+            state.activeWidgetSettingsId = null;
+          }
+          syncActiveDesktop(state);
+        });
+        return released;
       },
 
       getPersistedSnapshot: () => {

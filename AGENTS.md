@@ -29,11 +29,14 @@ src/
 │   └── __tests__/core.test.ts       # Core infrastructure, i18n parity & SDK tests
 ├── components/
 │   ├── layout/                      # WallpaperLayer, GridCanvas, WidgetWrapper, GroupContainer, sidebar/
+│   ├── shared/                      # Platform-shared SiteLogo renderer with LRU icon cache
 │   ├── settings/
-│   │   ├── WidgetLibraryModal.tsx   # Auto-populated from widgetRegistry
+│   │   ├── WidgetLibraryModal.tsx   # Auto-populated 3-tab library (widgets / quick-sites / custom-icon)
+│   │   ├── library/                 # CustomIconPane & QUICK_SITES_CATALOG
 │   │   ├── canvas/                  # Global settings drawer (2-column frosted-glass layout)
 │   │   └── widget/                  # Per-widget settings modal (separated from canvas settings)
 │   └── ui/                          # Radix UI primitives (shadcn/ui style)
+├── lib/                             # logoResolver, viewport, theme/glass surface utilities
 └── widgets/                         # 【Zero-Touch Auto-Discovered Plugin Hub】
     ├── index.ts                     # Auto-imports & validates ./<id>/index.ts
     ├── clock/
@@ -41,6 +44,8 @@ src/
     ├── icon-grid/
     ├── icon-folder/
     ├── shortcut/
+    ├── calendar/
+    ├── weather/
     └── news/
 ```
 
@@ -184,6 +189,16 @@ Every built-in and community widget MUST work cleanly in mobile browsers (`< 640
 - Support all 3 glass modes (`dark-frost`, `light-frost`, `crystal`) and respect `theme.glassBlur` / `theme.cardOpacity`.
 - Separate **Canvas Settings** (`src/components/settings/canvas/`) from **Widget Settings** (`src/components/settings/widget/`).
 - No bottom-right floating toolbar; global actions live in `CanvasContextMenu.tsx` (right-click) and the dual-column `CanvasSettingsDrawer.tsx`.
+
+### Animation Performance & Cache Budgets
+- **GPU-composited animations only**: Prefer `transform` and `opacity` transitions. Never use `transition-all` on full-viewport layers, `backdrop-filter` glass containers, or high-frequency updating elements (e.g., per-second progress bars must use `transform: scaleX(...)`, not `width`).
+- **No Backdrop Root traps**: Never animate `opacity < 1` (or `will-change: opacity` / `isolation: isolate`) on an ancestor of `backdrop-filter` glass widgets, or Chromium/WebKit will clip backdrop blur until the animation ends.
+- **Reduced motion**: Wrap Framer Motion trees with `<MotionConfig reducedMotion="user">` and provide `@media (prefers-reduced-motion: reduce)` fallbacks for CSS transitions/keyframes.
+- **Bounded caches & object URLs**:
+  - Every module-level `Map`/`Set` cache (e.g., `SiteLogo` resolved icon cache) MUST enforce an explicit upper bound with LRU/FIFO eviction (`<= 256` entries).
+  - IndexedDB metadata caches (e.g., Bing daily wallpaper cache) MUST prune stale entries on write (`<= 24` records).
+  - Local wallpaper blobs MUST enforce a size cap (`<= 12 MB`) and prune orphaned `wallpaper-blob:*` keys on replacement.
+  - Every `URL.createObjectURL(...)` call MUST be paired with `URL.revokeObjectURL(...)` once no active or transitioning element references it.
 
 ### Zustand Persistence & Schema Migration
 - Always bump `CURRENT_SCHEMA_VERSION` in `src/types/schema.ts` when adding or changing persisted fields.

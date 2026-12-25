@@ -17,6 +17,8 @@ export const shortcutWidgetDefinition = defineWidget<ShortcutConfig>({
   category: 'navigation',
   icon: Link2,
   surface: 'frameless',
+  editChrome: 'minimal',
+  resizable: false,
   supportsCardAppearance: false,
   defaultSize: { w: 1, h: 1 },
   minSize: { w: 1, h: 1 },

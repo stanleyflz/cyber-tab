@@ -341,6 +341,7 @@ export function WorkspaceSidebar() {
     return (
       <button
         type="button"
+        data-workspace-sidebar="true"
         onClick={toggleSidebarExpanded}
         onContextMenu={(e) => e.stopPropagation()}
         aria-label={t.sidebar.expand}
@@ -400,6 +401,7 @@ export function WorkspaceSidebar() {
 
   return (
     <aside
+      data-workspace-sidebar="true"
       aria-label={t.sidebar.navLabel}
       onWheel={handleWheel}
       onContextMenu={(e) => e.stopPropagation()}
@@ -489,6 +491,7 @@ export function WorkspaceSidebar() {
       {/* Collapse button docked at end of bar */}
       <button
         type="button"
+        data-workspace-sidebar="true"
         onClick={toggleSidebarExpanded}
         title={t.sidebar.collapse}
         aria-label={t.sidebar.collapse}

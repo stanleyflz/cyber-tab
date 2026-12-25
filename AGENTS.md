@@ -88,6 +88,8 @@ Any plugin conforming to the SDK contract can be dropped into `src/widgets/<keba
 | `defaultSize` | `{ w, h }` integers `>= 1` |
 | `minSize` / `maxSize` | Optional integers `>= 1` with `minSize <= defaultSize <= maxSize` |
 | `surface` | `'card'` (default, platform draws frosted glass box) or `'frameless'` (renders directly on wallpaper, e.g. icons/dock) |
+| `editChrome` | Optional `'header'` or `'minimal'` (defaults to `'minimal'` for `frameless` — no dashed box, just click-to-edit + corner `×`) |
+| `resizable` | Optional boolean (defaults to `true`; set `false` for preset-sized tiles/icons to hide corner resize handle) |
 | `supportsCardAppearance` | Defaults to `surface !== 'frameless'` |
 | `defaultAppearance` | Optional partial per-widget default opacity/blur/border overrides |
 | `configSchema` | Zod schema validating `TConfig` |

@@ -262,7 +262,7 @@ export function IconFolderWidget({
         type="button"
         onClick={handleOpenFolder}
         title={editMode ? (isZh ? '拖拽移动或右键调整布局' : 'Drag or right-click') : config.title}
-        className="group/folder flex flex-col items-center justify-center gap-1.5 p-1.5 select-none focus-visible:outline-none"
+        className="group/folder flex flex-col items-center justify-center gap-1 p-0 select-none focus-visible:outline-none"
       >
         <div
           className={cn(

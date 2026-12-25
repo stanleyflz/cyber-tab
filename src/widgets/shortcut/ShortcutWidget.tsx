@@ -237,8 +237,8 @@ export function ShortcutWidget({
         draggable={false}
         title={editMode ? t.shortcut.editHint : `${config.name} (${hostname || config.url})`}
         className={cn(
-          'group/shortcut flex flex-col items-center justify-center gap-1.5 select-none focus-visible:outline-none',
-          embedded ? 'p-1' : 'p-1.5',
+          'group/shortcut flex flex-col items-center justify-center gap-1 select-none focus-visible:outline-none',
+          embedded ? 'p-1' : 'p-0',
         )}
       >
         <div className="transition-transform duration-200 ease-out group-hover/shortcut:-translate-y-1 group-hover/shortcut:scale-105 group-active/shortcut:scale-95">

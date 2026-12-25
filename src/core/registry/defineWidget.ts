@@ -149,6 +149,8 @@ export function validateWidgetDefinition(input: unknown): WidgetValidationResult
     version: raw.version ?? '1.0.0',
     order: raw.order ?? 100,
     surface,
+    editChrome: raw.editChrome ?? (surface === 'frameless' ? 'minimal' : 'header'),
+    resizable: raw.resizable ?? true,
     supportsCardAppearance:
       raw.supportsCardAppearance !== undefined ? raw.supportsCardAppearance : surface !== 'frameless',
   };

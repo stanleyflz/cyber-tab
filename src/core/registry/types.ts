@@ -24,6 +24,8 @@ export type WidgetCategory = (typeof WIDGET_CATEGORIES)[number];
  */
 export type WidgetSurfaceMode = 'card' | 'frameless';
 
+export type WidgetEditChrome = 'header' | 'minimal';
+
 export interface WidgetSize {
   w: number;
   h: number;
@@ -77,6 +79,10 @@ export interface WidgetDefinition<TConfig = Record<string, unknown>> {
   minSize?: WidgetSize;
   maxSize?: WidgetSize;
   surface?: WidgetSurfaceMode;
+  /** Edit mode chrome: 'header' shows card drag bar, 'minimal' shows only a tiny corner close badge. */
+  editChrome?: WidgetEditChrome;
+  /** Whether corner drag resizing is enabled in Edit Mode. Defaults to true. */
+  resizable?: boolean;
   supportsCardAppearance?: boolean;
   defaultAppearance?: Partial<WidgetAppearance>;
   configSchema: z.ZodType<TConfig, z.ZodTypeDef, unknown>;

@@ -99,6 +99,7 @@ export function GroupContainer({ group }: GroupContainerProps) {
     <Collapsible.Root
       open={!group.collapsed}
       onOpenChange={() => toggleGroupCollapse(group.id)}
+      data-group-root="true"
       style={{
         backgroundColor: glass.backgroundColor,
         backdropFilter: glass.backdropFilter,

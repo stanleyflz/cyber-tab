@@ -28,6 +28,8 @@ export const iconFolderWidgetDefinition = defineWidget<IconFolderConfig>({
   category: 'navigation',
   icon: FolderOpen,
   surface: 'frameless',
+  editChrome: 'minimal',
+  resizable: false,
   supportsCardAppearance: false,
   defaultSize: { w: 1, h: 1 },
   minSize: { w: 1, h: 1 },

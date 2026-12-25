@@ -1,5 +1,5 @@
 import { Check, Eye, EyeOff, FolderPlus, Languages, LayoutGrid, Plus, Settings } from 'lucide-react';
-import { type ReactNode, useEffect } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 import {
   ContextMenu,
@@ -26,6 +26,7 @@ export function CanvasContextMenu({ children }: CanvasContextMenuProps) {
   const openWidgetLibrary = useAppStore((s) => s.openWidgetLibrary);
   const addGroup = useAppStore((s) => s.addGroup);
   const setCanvasSettingsOpen = useAppStore((s) => s.setCanvasSettingsOpen);
+  const blankPressRef = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     if (!cleanScreen) return;
@@ -58,6 +59,31 @@ export function CanvasContextMenu({ children }: CanvasContextMenuProps) {
       <ContextMenuTrigger asChild>
         <div
           className="relative min-h-screen w-full"
+          onPointerDown={(e) => {
+            if (!editMode || e.button !== 0) {
+              blankPressRef.current = null;
+              return;
+            }
+            const target = e.target as HTMLElement | null;
+            if (
+              target?.closest(
+                '[data-widget-root], [data-group-root], [data-workspace-sidebar], [data-edit-banner], [role="dialog"], [role="menu"], [data-radix-popper-content-wrapper], button, a, input, textarea, select',
+              )
+            ) {
+              blankPressRef.current = null;
+              return;
+            }
+            blankPressRef.current = { x: e.clientX, y: e.clientY };
+          }}
+          onClick={(e) => {
+            if (!editMode || !blankPressRef.current) return;
+            const start = blankPressRef.current;
+            blankPressRef.current = null;
+            const dist = Math.hypot(e.clientX - start.x, e.clientY - start.y);
+            if (dist < 5 && !document.querySelector('[role="dialog"], [role="menu"]')) {
+              setEditMode(false);
+            }
+          }}
           onDoubleClick={(e) => {
             if (cleanScreen && e.target === e.currentTarget) {
               setCleanScreen(false);

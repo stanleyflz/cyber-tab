@@ -12,6 +12,7 @@ import {
   resolveSidebarConfig,
   useViewportSize,
 } from './sidebar/sidebarMetrics';
+import { widgetRegistry } from '@/core/registry';
 import { WidgetWrapper } from './WidgetWrapper';
 
 const ResponsiveGridLayout = WidthProvider(Responsive);
@@ -98,6 +99,24 @@ export function GridCanvas() {
     }),
     [theme.gridCols],
   );
+
+  // Respect widget-level `resizable: false` inside react-grid-layout without mutating persisted state.
+  const effectiveLayouts = useMemo<Layouts>(() => {
+    const patchBreakpoint = (items: GridItemLayout[]): Layout[] =>
+      items.map((item) => {
+        const w = widgets[item.i];
+        const def = w ? widgetRegistry.get(w.type) : undefined;
+        if (def && def.resizable === false) {
+          return { ...item, isResizable: false };
+        }
+        return item;
+      });
+    return {
+      lg: patchBreakpoint(layouts.lg),
+      md: patchBreakpoint(layouts.md),
+      sm: patchBreakpoint(layouts.sm),
+    };
+  }, [layouts, widgets]);
 
   // Reset layout-mount guard when switching desktops so RGL initial mount never overwrites saved coords.
   useEffect(() => {
@@ -212,6 +231,7 @@ export function GridCanvas() {
     >
       {editMode ? (
         <div
+          data-edit-banner="true"
           title={t.canvas.editBanner}
           className="mx-auto mb-3 flex w-fit items-center gap-2.5 rounded-full border border-white/20 bg-slate-900/60 py-1.5 pl-3.5 pr-1.5 text-xs text-slate-100 shadow-lg backdrop-blur-xl"
         >
@@ -246,7 +266,7 @@ export function GridCanvas() {
         ) : (
           <ResponsiveGridLayout
             className="layout min-h-[calc(100vh-112px)]"
-            layouts={layouts}
+            layouts={effectiveLayouts}
             breakpoints={{ lg: 1200, md: 900, sm: 0 }}
             cols={cols}
             rowHeight={theme.rowHeight}
@@ -260,11 +280,17 @@ export function GridCanvas() {
             useCSSTransforms
             onLayoutChange={handleLayoutChange}
           >
-            {rootWidgets.map((widget) => (
-              <div key={widget.id} className="h-full w-full">
-                <WidgetWrapper widget={widget} />
-              </div>
-            ))}
+            {rootWidgets.map((widget) => {
+              const isResizable = widgetRegistry.get(widget.type)?.resizable !== false;
+              return (
+                <div
+                  key={widget.id}
+                  className={cn('h-full w-full', !isResizable && 'widget-no-resize')}
+                >
+                  <WidgetWrapper widget={widget} />
+                </div>
+              );
+            })}
             {groupList.map((group) => (
               <div key={group.id} className="h-full w-full">
                 <GroupContainer group={group} />

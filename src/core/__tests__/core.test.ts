@@ -456,6 +456,12 @@ describe('CyberTab core infrastructure', () => {
     const folderDef = widgetRegistry.get('icon-folder')!;
     expect(resolveWidgetMeta(folderDef, 'zh', getMessages('zh')).name).toBe('图标集合');
     expect(resolveWidgetMeta(folderDef, 'en', getMessages('en')).name).toBe('Icon Folder');
+    expect(folderDef.editChrome).toBe('minimal');
+    expect(folderDef.resizable).toBe(false);
+    expect(widgetRegistry.get('shortcut')?.editChrome).toBe('minimal');
+    expect(widgetRegistry.get('shortcut')?.resizable).toBe(false);
+    expect(widgetRegistry.get('clock')?.editChrome).toBe('header');
+    expect(widgetRegistry.get('clock')?.resizable).toBe(true);
 
     // Place freely at x=10, y=6 without top compaction
     const currentLg = useAppStore.getState().layouts.lg.map((item) =>

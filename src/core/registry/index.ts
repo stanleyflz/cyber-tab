@@ -11,6 +11,7 @@ export {
   type WidgetCategory,
   type WidgetConfigPanelProps,
   type WidgetDefinition,
+  type WidgetEditChrome,
   type WidgetMeta,
   type WidgetRenderProps,
   type WidgetSize,

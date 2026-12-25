@@ -161,8 +161,31 @@ body,
   animation: subtle-colon-pulse 1s steps(1, end) infinite;
 }
 
+.widget-no-resize > .react-resizable-handle {
+  display: none !important;
+  pointer-events: none !important;
+}
+
+@keyframes cyber-tile-jiggle {
+  0% {
+    transform: rotate(-1deg);
+  }
+  100% {
+    transform: rotate(1deg);
+  }
+}
+
+.animate-tile-jiggle {
+  animation: cyber-tile-jiggle 0.28s ease-in-out infinite alternate;
+}
+
+.react-draggable-dragging .animate-tile-jiggle {
+  animation: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .animate-cyber-colon {
+  .animate-cyber-colon,
+  .animate-tile-jiggle {
     animation: none;
   }
   .react-grid-item {

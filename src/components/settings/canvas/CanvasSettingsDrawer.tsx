@@ -78,7 +78,7 @@ export function CanvasSettingsDrawer() {
         closeLabel={t.canvasSettings.closeDrawer}
         className="max-w-[680px] overflow-hidden bg-slate-950/88 p-0 backdrop-blur-2xl"
       >
-        <div className="flex h-full min-h-0 flex-col sm:flex-row">
+        <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden sm:flex-row">
           {/* Category Navigation Rail (horizontal strip on mobile, left rail on desktop) */}
           <aside className="flex w-full shrink-0 flex-col border-b border-white/10 bg-slate-950/65 sm:w-[172px] sm:border-b-0 sm:border-r">
             <div className="flex items-center border-b border-white/10 px-4 py-3.5 pr-12 sm:py-4 sm:pr-4">
@@ -123,12 +123,12 @@ export function CanvasSettingsDrawer() {
           </aside>
 
           {/* Content Pane */}
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-slate-900/35">
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-slate-900/35">
             <div className="hidden items-center border-b border-white/10 px-6 py-4 pr-12 sm:flex">
               <SheetTitle className="text-base">{t.canvasSettings.nav[activeSection]}</SheetTitle>
             </div>
 
-            <ScrollArea className="min-h-0 flex-1">
+            <ScrollArea key={activeSection} className="min-h-0 flex-1">
               <div className="pb-safe px-4 py-4 sm:px-6 sm:py-5">{renderSection()}</div>
             </ScrollArea>
           </div>

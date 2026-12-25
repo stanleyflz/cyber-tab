@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const CURRENT_SCHEMA_VERSION = 3;
+export const CURRENT_SCHEMA_VERSION = 4;
 
 export const LocaleSchema = z.enum(['zh', 'en']);
 export type Locale = z.infer<typeof LocaleSchema>;
@@ -49,6 +49,7 @@ export const WallpaperConfigSchema = z.object({
   blur: z.number().min(0).max(40).default(0),
   dimmer: z.number().min(0).max(90).default(18),
   showCyberGrid: z.boolean().default(false),
+  dailyIndex: z.number().int().min(0).max(7).default(0),
 });
 export type WallpaperConfig = z.infer<typeof WallpaperConfigSchema>;
 

@@ -1,7 +1,8 @@
 import { motion } from 'framer-motion';
 import { Check } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type Layout, type Layouts, Responsive, WidthProvider } from 'react-grid-layout';
+import { toast } from 'sonner';
 import { useI18n } from '@/core/i18n';
 import { useAppStore } from '@/core/store/useAppStore';
 import { cn } from '@/lib/utils';
@@ -78,11 +79,15 @@ export function GridCanvas() {
   const groups = useAppStore((s) => s.groups);
   const layouts = useAppStore((s) => s.layouts);
   const updateLayouts = useAppStore((s) => s.updateLayouts);
+  const mergeWidgetsIntoFolder = useAppStore((s) => s.mergeWidgetsIntoFolder);
 
   const mountedDesktopRef = useRef<string | null>(null);
   const wheelAccRef = useRef(0);
   const lastSwitchAtRef = useRef(0);
   const touchSwipeRef = useRef<{ x: number; y: number } | null>(null);
+  const skipNextLayoutCommitRef = useRef(false);
+  const [draggingMergeSourceId, setDraggingMergeSourceId] = useState<string | null>(null);
+  const [mergeTargetId, setMergeTargetId] = useState<string | null>(null);
 
   const rootWidgets = useMemo(
     () => Object.values(widgets).filter((w) => !w.parentGroupId),
@@ -123,6 +128,33 @@ export function GridCanvas() {
   useEffect(() => {
     mountedDesktopRef.current = null;
   }, [activeDesktopId]);
+
+  useEffect(() => {
+    if (!editMode) {
+      setDraggingMergeSourceId(null);
+      setMergeTargetId(null);
+    }
+  }, [editMode]);
+
+  const findMergeTargetAtElement = useCallback(
+    (draggedEl: HTMLElement | undefined, sourceId: string): string | null => {
+      if (!draggedEl) return null;
+      const rect = draggedEl.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const candidates = document.querySelectorAll<HTMLElement>('[data-merge-target-id]');
+      for (const node of candidates) {
+        const targetId = node.dataset.mergeTargetId;
+        if (!targetId || targetId === sourceId) continue;
+        const r = node.getBoundingClientRect();
+        if (cx >= r.left - 8 && cx <= r.right + 8 && cy >= r.top - 8 && cy <= r.bottom + 8) {
+          return targetId;
+        }
+      }
+      return null;
+    },
+    [],
+  );
 
   // Mouse wheel / trackpad gesture & Alt+Arrow shortcuts for switching desktops.
   useEffect(() => {
@@ -183,6 +215,11 @@ export function GridCanvas() {
     (_current: Layout[], allLayouts: Layouts) => {
       if (mountedDesktopRef.current !== activeDesktopId) {
         mountedDesktopRef.current = activeDesktopId;
+        return;
+      }
+
+      if (skipNextLayoutCommitRef.current) {
+        skipNextLayoutCommitRef.current = false;
         return;
       }
 
@@ -326,8 +363,39 @@ export function GridCanvas() {
             isResizable={editMode}
             draggableHandle=".cyber-drag-handle"
             compactType={null}
-            preventCollision={false}
+            preventCollision={Boolean(draggingMergeSourceId)}
             useCSSTransforms
+            onDragStart={(_layout, oldItem) => {
+              const w = widgets[oldItem.i];
+              if (w && (w.type === 'shortcut' || w.type === 'icon-folder')) {
+                setDraggingMergeSourceId(oldItem.i);
+              }
+            }}
+            onDrag={(_layout, _oldItem, newItem, _placeholder, _e, element) => {
+              if (!draggingMergeSourceId) return;
+              const hit = findMergeTargetAtElement(element, newItem.i);
+              setMergeTargetId((prev) => (prev === hit ? prev : hit));
+            }}
+            onDragStop={(_layout, _oldItem, newItem, _placeholder, _e, element) => {
+              const hit = draggingMergeSourceId
+                ? (findMergeTargetAtElement(element, newItem.i) ?? mergeTargetId)
+                : null;
+              setDraggingMergeSourceId(null);
+              setMergeTargetId(null);
+              if (hit && hit !== newItem.i) {
+                skipNextLayoutCommitRef.current = true;
+                const outcome = mergeWidgetsIntoFolder(
+                  newItem.i,
+                  hit,
+                  t.canvas.defaultFolderName,
+                );
+                if (outcome === 'created') {
+                  toast.success(t.canvas.mergedIntoFolder);
+                } else if (outcome === 'added') {
+                  toast.success(t.canvas.addedToFolder);
+                }
+              }
+            }}
             onLayoutChange={handleLayoutChange}
           >
             {rootWidgets.map((widget) => {
@@ -337,7 +405,10 @@ export function GridCanvas() {
                   key={widget.id}
                   className={cn('h-full w-full', !isResizable && 'widget-no-resize')}
                 >
-                  <WidgetWrapper widget={widget} />
+                  <WidgetWrapper
+                    widget={widget}
+                    mergeTargetActive={mergeTargetId === widget.id}
+                  />
                 </div>
               );
             })}

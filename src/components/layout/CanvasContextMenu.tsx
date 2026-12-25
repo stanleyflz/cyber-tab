@@ -1,4 +1,14 @@
-import { Check, Eye, EyeOff, FolderPlus, Languages, LayoutGrid, Plus, Settings } from 'lucide-react';
+import {
+  Check,
+  Eye,
+  EyeOff,
+  FolderPlus,
+  Image as ImageIcon,
+  Languages,
+  LayoutGrid,
+  Plus,
+  Settings,
+} from 'lucide-react';
 import { type ReactNode, useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 import {
@@ -26,6 +36,7 @@ export function CanvasContextMenu({ children }: CanvasContextMenuProps) {
   const openWidgetLibrary = useAppStore((s) => s.openWidgetLibrary);
   const addGroup = useAppStore((s) => s.addGroup);
   const setCanvasSettingsOpen = useAppStore((s) => s.setCanvasSettingsOpen);
+  const cycleDailyWallpaper = useAppStore((s) => s.cycleDailyWallpaper);
   const blankPressRef = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
@@ -126,6 +137,16 @@ export function CanvasContextMenu({ children }: CanvasContextMenuProps) {
             <LayoutGrid className="h-3.5 w-3.5 text-slate-300" />
           )}
           <span>{editMode ? t.contextMenu.finishEdit : t.contextMenu.editCanvas}</span>
+        </ContextMenuItem>
+
+        <ContextMenuItem
+          onClick={() => {
+            cycleDailyWallpaper(1);
+            toast.success(t.contextMenu.switchedDailyWallpaper);
+          }}
+        >
+          <ImageIcon className="h-3.5 w-3.5 text-slate-300" />
+          <span>{t.contextMenu.nextDailyWallpaper}</span>
         </ContextMenuItem>
 
         <ContextMenuItem onClick={handleToggleCleanScreen}>

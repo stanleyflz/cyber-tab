@@ -18,6 +18,7 @@ import {
   type ThemeConfig,
   type WallpaperConfig,
   type WidgetAppearance,
+  type WidgetInstance,
 } from '@/types/schema';
 
 const DEFAULT_WIDGET_APPEARANCE: WidgetAppearance = {
@@ -419,6 +420,7 @@ export function createDefaultDesktopState(): AppPersistedState {
       blur: 0,
       dimmer: 18,
       showCyberGrid: false,
+      dailyIndex: 0,
     },
     theme: {
       glassMode: 'dark-frost',
@@ -470,6 +472,7 @@ interface AppActions {
 
   setLocale: (locale: Locale) => void;
   updateWallpaper: (partial: Partial<WallpaperConfig>) => void;
+  cycleDailyWallpaper: (step?: 1 | -1) => void;
   updateTheme: (partial: Partial<ThemeConfig>) => void;
   updateSidebar: (partial: Partial<SidebarConfig>) => void;
 
@@ -490,6 +493,11 @@ interface AppActions {
   moveWidgetToGroup: (widgetId: string, groupId: string) => void;
   extractWidgetFromGroup: (widgetId: string) => void;
   reorderGroupWidget: (groupId: string, widgetId: string, direction: 'prev' | 'next') => void;
+  mergeWidgetsIntoFolder: (
+    sourceId: string,
+    targetId: string,
+    defaultFolderTitle?: string,
+  ) => 'created' | 'added' | null;
 
   addGroup: (title?: string) => string;
   renameGroup: (groupId: string, title: string) => void;
@@ -672,6 +680,17 @@ export const useAppStore = create<AppStore>()(
       updateWallpaper: (partial) =>
         set((state) => {
           Object.assign(state.wallpaper, partial);
+        }),
+
+      cycleDailyWallpaper: (step = 1) =>
+        set((state) => {
+          if (state.wallpaper.mode !== 'daily') {
+            state.wallpaper.mode = 'daily';
+            state.wallpaper.dailyIndex = 0;
+            return;
+          }
+          const current = typeof state.wallpaper.dailyIndex === 'number' ? state.wallpaper.dailyIndex : 0;
+          state.wallpaper.dailyIndex = (current + step + 8) % 8;
         }),
 
       updateTheme: (partial) =>
@@ -1159,6 +1178,92 @@ export const useAppStore = create<AppStore>()(
             syncActiveDesktop(state);
           }
         }),
+
+      mergeWidgetsIntoFolder: (sourceId, targetId, defaultFolderTitle = '常用集合') => {
+        if (sourceId === targetId) return null;
+        let outcome: 'created' | 'added' | null = null;
+
+        set((state) => {
+          const source = state.widgets[sourceId];
+          const target = state.widgets[targetId];
+          if (!source || !target) return;
+          if (source.parentGroupId || target.parentGroupId) return;
+
+          const isMergeable = (t: string) => t === 'shortcut' || t === 'icon-folder';
+          if (!isMergeable(source.type) || !isMergeable(target.type)) return;
+
+          const toEntries = (w: WidgetInstance): Array<Record<string, unknown>> => {
+            if (w.type === 'icon-folder') {
+              const rawItems = Array.isArray(w.config.items) ? w.config.items : [];
+              return clonePlain(rawItems) as Array<Record<string, unknown>>;
+            }
+            const cfg = w.config;
+            return [
+              {
+                id: `fi-${nanoid(8)}`,
+                name: typeof cfg.name === 'string' && cfg.name.trim() ? cfg.name.trim().slice(0, 32) : 'Site',
+                url: typeof cfg.url === 'string' && cfg.url.trim() ? cfg.url.trim() : 'https://github.com',
+                iconMode:
+                  cfg.iconMode === 'custom-url' || cfg.iconMode === 'monogram'
+                    ? cfg.iconMode
+                    : 'auto',
+                customIconUrl: typeof cfg.customIconUrl === 'string' ? cfg.customIconUrl : '',
+                bgColor:
+                  typeof cfg.bgColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(cfg.bgColor)
+                    ? cfg.bgColor
+                    : '#0ea5e9',
+                tintLogoBackground: Boolean(cfg.tintLogoBackground),
+              },
+            ];
+          };
+
+          const sourceEntries = toEntries(source);
+
+          if (target.type === 'icon-folder') {
+            const existing = Array.isArray(target.config.items) ? target.config.items : [];
+            target.config = {
+              ...target.config,
+              items: [...clonePlain(existing), ...sourceEntries].slice(0, 64),
+            };
+            outcome = 'added';
+          } else {
+            const targetEntries = toEntries(target);
+            const sourceTitle =
+              source.type === 'icon-folder' &&
+              typeof source.config.title === 'string' &&
+              source.config.title.trim()
+                ? source.config.title.trim().slice(0, 24)
+                : '';
+            const folderTitle = sourceTitle || defaultFolderTitle.trim().slice(0, 24) || '常用集合';
+            target.type = 'icon-folder';
+            target.title = undefined;
+            target.config = {
+              title: folderTitle,
+              items: [...targetEntries, ...sourceEntries].slice(0, 64),
+              iconShape:
+                target.config.iconShape === 'circle' || target.config.iconShape === 'tech-cut'
+                  ? target.config.iconShape
+                  : 'squircle',
+              iconOpacity:
+                typeof target.config.iconOpacity === 'number'
+                  ? Math.max(20, Math.min(100, target.config.iconOpacity))
+                  : 92,
+              showTitle: true,
+              openInNewTab: Boolean(target.config.openInNewTab),
+            };
+            outcome = 'created';
+          }
+
+          removeFromLayouts(state.layouts, sourceId);
+          delete state.widgets[sourceId];
+          if (state.activeWidgetSettingsId === sourceId) {
+            state.activeWidgetSettingsId = null;
+          }
+          syncActiveDesktop(state);
+        });
+
+        return outcome;
+      },
 
       getPersistedSnapshot: () => {
         const s = get();

@@ -197,7 +197,7 @@ describe('CyberTab core infrastructure', () => {
     };
 
     const migrated = migratePersistedState(legacy, 0);
-    expect(migrated.schemaVersion).toBe(3);
+    expect(migrated.schemaVersion).toBe(4);
     expect(migrated.locale).toBe('zh');
     expect(migrated.desktops).toHaveLength(1);
     expect(migrated.activeDesktopId).toBe('desktop-home');
@@ -373,7 +373,7 @@ describe('CyberTab core infrastructure', () => {
     };
 
     const migrated = migratePersistedState(legacyV1State, 1);
-    expect(migrated.schemaVersion).toBe(3);
+    expect(migrated.schemaVersion).toBe(4);
     expect(migrated.theme.sidebar).toEqual({
       position: 'left',
       defaultExpanded: true,
@@ -516,7 +516,7 @@ describe('CyberTab core infrastructure', () => {
       },
     };
     const migrated = migratePersistedState(legacyNoXs, 2);
-    expect(migrated.schemaVersion).toBe(3);
+    expect(migrated.schemaVersion).toBe(4);
     expect(migrated.layouts.xs.length).toBe(3);
     for (const item of migrated.layouts.xs) {
       expect(item.w).toBeLessThanOrEqual(4);
@@ -525,5 +525,47 @@ describe('CyberTab core infrastructure', () => {
     expect(migrated.layouts.xs.find((i) => i.i === 'a')?.x).toBe(0);
     expect(migrated.layouts.xs.find((i) => i.i === 'b')?.x).toBe(1);
     expect(migrated.layouts.xs.find((i) => i.i === 'c')?.w).toBe(4);
+  });
+
+  it('merges stacked shortcuts into an icon-folder and cycles Bing daily wallpaper index', () => {
+    useAppStore.getState().resetToDefault();
+
+    const s1 = useAppStore.getState().addWidget('shortcut')!;
+    const s2 = useAppStore.getState().addWidget('shortcut')!;
+    const s3 = useAppStore.getState().addWidget('shortcut')!;
+
+    // Update target shortcut position to verify merged folder inherits exact coords
+    const placedLg = useAppStore.getState().layouts.lg.map((item) =>
+      item.i === s2 ? { ...item, x: 5, y: 4 } : item,
+    );
+    useAppStore.getState().updateLayouts({ lg: placedLg });
+
+    const createdOutcome = useAppStore.getState().mergeWidgetsIntoFolder(s1, s2, '常用集合');
+    expect(createdOutcome).toBe('created');
+    expect(useAppStore.getState().widgets[s1]).toBeUndefined();
+    const mergedFolder = useAppStore.getState().widgets[s2];
+    expect(mergedFolder.type).toBe('icon-folder');
+    expect((mergedFolder.config.items as unknown[]).length).toBe(2);
+    const folderLayout = useAppStore.getState().layouts.lg.find((i) => i.i === s2)!;
+    expect(folderLayout.x).toBe(5);
+    expect(folderLayout.y).toBe(4);
+
+    // Stack third shortcut into the newly created folder
+    const addedOutcome = useAppStore.getState().mergeWidgetsIntoFolder(s3, s2, '常用集合');
+    expect(addedOutcome).toBe('added');
+    expect(useAppStore.getState().widgets[s3]).toBeUndefined();
+    expect((useAppStore.getState().widgets[s2].config.items as unknown[]).length).toBe(3);
+
+    // Cycle Bing daily wallpaper index 0..7 -> 0
+    expect(useAppStore.getState().wallpaper.mode).toBe('gradient');
+    useAppStore.getState().cycleDailyWallpaper(1);
+    expect(useAppStore.getState().wallpaper.mode).toBe('daily');
+    expect(useAppStore.getState().wallpaper.dailyIndex).toBe(0);
+    for (let expected = 1; expected <= 7; expected += 1) {
+      useAppStore.getState().cycleDailyWallpaper(1);
+      expect(useAppStore.getState().wallpaper.dailyIndex).toBe(expected);
+    }
+    useAppStore.getState().cycleDailyWallpaper(1);
+    expect(useAppStore.getState().wallpaper.dailyIndex).toBe(0);
   });
 });

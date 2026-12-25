@@ -53,6 +53,7 @@ export function CanvasThemeWallpaperSection() {
   const wallpaper = useAppStore((s) => s.wallpaper);
   const updateTheme = useAppStore((s) => s.updateTheme);
   const updateWallpaper = useAppStore((s) => s.updateWallpaper);
+  const cycleDailyWallpaper = useAppStore((s) => s.cycleDailyWallpaper);
 
   const [isUploading, setIsUploading] = useState(false);
   const [localObjectUrl, setLocalObjectUrl] = useState<string | null>(null);
@@ -100,7 +101,8 @@ export function CanvasThemeWallpaperSection() {
         return;
       }
       const dateKey = getDateKey();
-      const cached = await getDailyWallpaperCache(`${dateKey}-${intlLocale}`);
+      const idx = wallpaper.dailyIndex ?? 0;
+      const cached = await getDailyWallpaperCache(`${dateKey}-${intlLocale}-idx${idx}`);
       if (!active) return;
       if (cached && isSafeHttpUrl(cached.imageUrl)) {
         setDailyPreviewUrl(cached.imageUrl);
@@ -113,7 +115,7 @@ export function CanvasThemeWallpaperSection() {
     return () => {
       active = false;
     };
-  }, [wallpaper.mode, intlLocale]);
+  }, [wallpaper.mode, wallpaper.dailyIndex, intlLocale]);
 
   const handleLocalWallpaperUpload = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -358,9 +360,12 @@ export function CanvasThemeWallpaperSection() {
             ) : (
               <button
                 type="button"
-                onClick={() => updateWallpaper({ mode: 'daily' })}
-                title={t.canvasSettings.useDailyWallpaper}
-                aria-label={t.canvasSettings.useDailyWallpaper}
+                onClick={() => {
+                  cycleDailyWallpaper(1);
+                  toast.success(t.contextMenu.switchedDailyWallpaper);
+                }}
+                title={t.contextMenu.nextDailyWallpaper}
+                aria-label={t.contextMenu.nextDailyWallpaper}
                 className="flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-white/85 text-slate-900 shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:bg-white"
               >
                 <Sparkles className="h-4 w-4" />

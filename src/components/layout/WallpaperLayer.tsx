@@ -41,16 +41,19 @@ interface BingResponse {
 async function fetchBingDailyWallpaper(
   dateKey: string,
   mkt: string,
+  dailyIndex: number,
   fallbackTitle: string,
 ): Promise<DailyWallpaperCache | null> {
-  const cached = await getDailyWallpaperCache(`${dateKey}-${mkt}`);
+  const safeIdx = Math.max(0, Math.min(7, Math.floor(dailyIndex)));
+  const cacheKey = `${dateKey}-${mkt}-idx${safeIdx}`;
+  const cached = await getDailyWallpaperCache(cacheKey);
   if (cached && isSafeHttpUrl(cached.imageUrl)) {
     return cached;
   }
 
   try {
     const response = await fetch(
-      `https://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=1&mkt=${mkt}`,
+      `https://www.bing.com/HPImageArchive.aspx?format=js&idx=${safeIdx}&n=1&mkt=${mkt}`,
       { method: 'GET' },
     );
     if (!response.ok) {
@@ -66,13 +69,13 @@ async function fetchBingDailyWallpaper(
       return null;
     }
     const entry: DailyWallpaperCache = {
-      dateKey: `${dateKey}-${mkt}`,
+      dateKey: cacheKey,
       imageUrl: fullUrl,
       title: item.title ?? fallbackTitle,
       copyright: item.copyright ?? 'Bing',
       fetchedAt: Date.now(),
     };
-    await setDailyWallpaperCache(`${dateKey}-${mkt}`, entry);
+    await setDailyWallpaperCache(cacheKey, entry);
     return entry;
   } catch (error) {
     console.warn('[CyberTab wallpaper] Bing daily wallpaper unavailable, using fallback:', error);
@@ -88,9 +91,11 @@ export function WallpaperLayer() {
   const [imgLoadError, setImgLoadError] = useState(false);
 
   const dateKey = getDateKey();
+  const dailyIndex = wallpaper.dailyIndex ?? 0;
   const { data: dailyData } = useSWR(
-    wallpaper.mode === 'daily' ? ['bing-daily', dateKey, intlLocale] : null,
-    async ([, key, mkt]) => fetchBingDailyWallpaper(key, mkt, t.canvasSettings.dailyFallbackTitle),
+    wallpaper.mode === 'daily' ? ['bing-daily', dateKey, intlLocale, dailyIndex] : null,
+    async ([, key, mkt, idx]) =>
+      fetchBingDailyWallpaper(key, mkt, idx, t.canvasSettings.dailyFallbackTitle),
     {
       revalidateOnFocus: false,
       dedupingInterval: 60 * 60 * 1000,
@@ -129,7 +134,7 @@ export function WallpaperLayer() {
 
   useEffect(() => {
     setImgLoadError(false);
-  }, [wallpaper.mode, wallpaper.remoteUrl, dailyData?.imageUrl]);
+  }, [wallpaper.mode, wallpaper.remoteUrl, wallpaper.dailyIndex, dailyData?.imageUrl]);
 
   const fallbackGradient =
     GRADIENT_PRESETS[wallpaper.presetGradient]?.style ?? GRADIENT_PRESETS['cyber-abyss'].style;

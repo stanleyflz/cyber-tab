@@ -23,6 +23,7 @@ import {
   ChevronUp,
   EyeOff,
   FolderPlus,
+  Image as ImageIcon,
   Languages,
   LayoutGrid,
   MoreHorizontal,
@@ -210,6 +211,7 @@ export function WorkspaceSidebar() {
   const setEditMode = useAppStore((s) => s.setEditMode);
   const setCleanScreen = useAppStore((s) => s.setCleanScreen);
   const setCanvasSettingsOpen = useAppStore((s) => s.setCanvasSettingsOpen);
+  const cycleDailyWallpaper = useAppStore((s) => s.cycleDailyWallpaper);
 
   const [addOpen, setAddOpen] = useState(false);
   const [editingDesktop, setEditingDesktop] = useState<DesktopSpace | null>(null);
@@ -560,6 +562,15 @@ export function WorkspaceSidebar() {
                 <LayoutGrid className="h-3.5 w-3.5 text-slate-300" />
               )}
               <span>{editMode ? t.contextMenu.finishEdit : t.contextMenu.editCanvas}</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => {
+                cycleDailyWallpaper(1);
+                toast.success(t.contextMenu.switchedDailyWallpaper);
+              }}
+            >
+              <ImageIcon className="h-3.5 w-3.5 text-slate-300" />
+              <span>{t.contextMenu.nextDailyWallpaper}</span>
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => {

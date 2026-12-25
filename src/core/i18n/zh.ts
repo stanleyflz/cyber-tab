@@ -20,6 +20,8 @@ export const zh = {
     newGroupDefault: '新建分组',
     newGroupCreated: '已创建新分组容器，可双击标题重命名',
     switchLanguage: '切换为英文',
+    nextDailyWallpaper: '切换每日一图',
+    switchedDailyWallpaper: '已切换必应每日一图',
     settings: '设置',
   },
   sidebar: {
@@ -55,6 +57,9 @@ export const zh = {
     editSummaryItems: '个顶层单元',
     emptyTitle: '画布为空',
     emptyDesc: '右键空白处添加组件',
+    mergedIntoFolder: '已组合为图标集合',
+    addedToFolder: '已收进图标集合',
+    defaultFolderName: '常用集合',
   },
   errorBoundary: {
     faultTitle: '组件异常',

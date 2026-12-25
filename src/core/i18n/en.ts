@@ -22,6 +22,8 @@ export const en: Messages = {
     newGroupDefault: 'New Group',
     newGroupCreated: 'New group created. Double-click the title to rename it.',
     switchLanguage: 'Switch to Chinese',
+    nextDailyWallpaper: 'Next Daily Wallpaper',
+    switchedDailyWallpaper: 'Switched Bing Daily Wallpaper',
     settings: 'Settings',
   },
   sidebar: {
@@ -57,6 +59,9 @@ export const en: Messages = {
     editSummaryItems: 'top-level items',
     emptyTitle: 'Canvas is Empty',
     emptyDesc: 'Right-click to add widgets',
+    mergedIntoFolder: 'Combined into folder',
+    addedToFolder: 'Added to folder',
+    defaultFolderName: 'Folder',
   },
   errorBoundary: {
     faultTitle: 'Widget Error',

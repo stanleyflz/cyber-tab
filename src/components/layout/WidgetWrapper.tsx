@@ -8,7 +8,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { type MouseEvent, type PointerEvent, useMemo, useRef } from 'react';
+import { type MouseEvent, type PointerEvent, useEffect, useMemo, useRef } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import {
@@ -32,6 +32,7 @@ interface WidgetWrapperProps {
   embedded?: boolean;
   groupIndex?: number;
   groupTotal?: number;
+  mergeTargetActive?: boolean;
 }
 
 export function WidgetWrapper({
@@ -39,10 +40,12 @@ export function WidgetWrapper({
   embedded = false,
   groupIndex = 0,
   groupTotal = 1,
+  mergeTargetActive = false,
 }: WidgetWrapperProps) {
   const { locale, t } = useI18n();
   const { mode: viewport, isMobile, isTouch } = useViewport();
   const editMode = useAppStore((s) => s.editMode);
+  const setEditMode = useAppStore((s) => s.setEditMode);
   const theme = useAppStore((s) => s.theme);
   const groups = useAppStore((s) => s.groups);
   const layouts = useAppStore((s) => s.layouts);
@@ -55,9 +58,30 @@ export function WidgetWrapper({
   const reorderGroupWidget = useAppStore((s) => s.reorderGroupWidget);
 
   const pointerDownRef = useRef<{ x: number; y: number } | null>(null);
+  const longPressTimerRef = useRef<number | null>(null);
+  const longPressOriginRef = useRef<{ x: number; y: number } | null>(null);
+  const suppressNextClickRef = useRef(false);
+
+  const clearLongPress = () => {
+    if (longPressTimerRef.current !== null) {
+      window.clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+    longPressOriginRef.current = null;
+  };
+
+  useEffect(() => {
+    return () => {
+      if (longPressTimerRef.current !== null) {
+        window.clearTimeout(longPressTimerRef.current);
+      }
+    };
+  }, []);
 
   const definition = widgetRegistry.get(widget.type);
   const isFrameless = definition?.surface === 'frameless';
+  const isMergeable =
+    !embedded && (widget.type === 'shortcut' || widget.type === 'icon-folder');
   const useMinimalChrome =
     definition?.editChrome === 'minimal' || (!definition?.editChrome && isFrameless);
 
@@ -109,8 +133,55 @@ export function WidgetWrapper({
     toast.success(`${t.widgetWrapper.removedToast}: ${displayName}`);
   };
 
+  const handleLongPressPointerDown = (event: PointerEvent<HTMLElement>) => {
+    if (editMode || event.button !== 0) {
+      clearLongPress();
+      return;
+    }
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('input, textarea, select, [data-no-long-press]')) {
+      clearLongPress();
+      return;
+    }
+    clearLongPress();
+    longPressOriginRef.current = { x: event.clientX, y: event.clientY };
+    longPressTimerRef.current = window.setTimeout(() => {
+      longPressTimerRef.current = null;
+      longPressOriginRef.current = null;
+      suppressNextClickRef.current = true;
+      setEditMode(true);
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        navigator.vibrate(12);
+      }
+      window.setTimeout(() => {
+        suppressNextClickRef.current = false;
+      }, 450);
+    }, 520);
+  };
+
+  const handleLongPressPointerMove = (event: PointerEvent<HTMLElement>) => {
+    const origin = longPressOriginRef.current;
+    if (!origin) return;
+    if (Math.hypot(event.clientX - origin.x, event.clientY - origin.y) > 8) {
+      clearLongPress();
+    }
+  };
+
+  const handleClickCapture = (event: MouseEvent<HTMLElement>) => {
+    if (suppressNextClickRef.current) {
+      event.preventDefault();
+      event.stopPropagation();
+      suppressNextClickRef.current = false;
+    }
+  };
+
   const handleEditPointerDown = (event: PointerEvent<HTMLElement>) => {
-    if (!editMode || event.button !== 0) {
+    if (!editMode) {
+      pointerDownRef.current = null;
+      handleLongPressPointerDown(event);
+      return;
+    }
+    if (event.button !== 0) {
       pointerDownRef.current = null;
       return;
     }
@@ -282,13 +353,20 @@ export function WidgetWrapper({
       <section
         aria-label={displayName}
         data-widget-root="true"
+        data-merge-target-id={isMergeable ? widget.id : undefined}
         className="group relative flex h-full w-full items-center justify-center overflow-visible"
       >
         <div
           onPointerDown={handleEditPointerDown}
+          onPointerMove={handleLongPressPointerMove}
+          onPointerUp={clearLongPress}
+          onPointerCancel={clearLongPress}
+          onPointerLeave={clearLongPress}
+          onContextMenu={clearLongPress}
+          onClickCapture={handleClickCapture}
           onClick={handleEditClick}
           className={cn(
-            'relative',
+            'relative transition-transform duration-150',
             isUnitTile
               ? 'inline-flex max-h-full max-w-full items-center justify-center'
               : 'h-full w-full',
@@ -296,6 +374,8 @@ export function WidgetWrapper({
               'animate-tile-jiggle',
               !embedded && 'cyber-drag-handle cursor-grab active:cursor-grabbing',
             ],
+            mergeTargetActive &&
+              'scale-110 rounded-[22px] bg-white/20 ring-2 ring-sky-300/80 shadow-[0_0_24px_rgba(56,189,248,0.45)]',
           )}
         >
           {renderWidgetBody()}
@@ -336,6 +416,12 @@ export function WidgetWrapper({
       data-widget-root="true"
       data-card-light={glass.isLight && displayOpacity >= 20 ? 'true' : undefined}
       onPointerDown={handleEditPointerDown}
+      onPointerMove={handleLongPressPointerMove}
+      onPointerUp={clearLongPress}
+      onPointerCancel={clearLongPress}
+      onPointerLeave={clearLongPress}
+      onContextMenu={clearLongPress}
+      onClickCapture={handleClickCapture}
       onClick={handleEditClick}
       style={{
         backgroundColor: glass.backgroundColor,

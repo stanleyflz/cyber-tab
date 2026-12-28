@@ -70,3 +70,15 @@
   - 将 `SiteLogo`（含 256 条目 O(1) LRU 缓存与 `computeSiteLogoShadow`）与 `logoResolver` 抽离至平台共享层（`src/components/shared/SiteLogo.tsx`、`src/lib/logoResolver.ts`），移除旧组件目录的冗余转发层。
   - 重构 `WidgetLibraryModal` 为三分类工作台（内置组件 / 快捷地址 `QUICK_SITES_CATALOG` / 自定义图标 `CustomIconPane`），支持顶部选择目标桌面与行优先空闲格位放置。
   - 接入 `weather`（Open-Meteo 免密钥公共接口）与 `calendar` 两个零侵入内置插件。
+
+---
+
+## ADR-007：首帧零闪烁同步热启动、持久化图标缓存与多桌面保活预热（CT-035）
+- **背景**：
+  - `chrome.storage.local` 为异步接口，新开标签页首帧若先渲染硬编码默认桌面并在水合后整体替换，或首帧 `canvasWidth = 0` 空挂载一次，会造成进页闪屏。
+  - `SiteLogo` 若仅在内存中缓存解析成功的图标地址，每次新开标签页都会重新按候选顺序请求可能 404 的 `/favicon.ico`，并在等待期间先渲染高对比彩底首字再跳变为白底图标。
+  - 多桌面 DOM 保活后，若子组件（`WidgetWrapper`、`GroupContainer`）仍直接订阅全局当前激活桌面的 `state.widgets/groups/layouts`，切屏会导致后台隐藏桌面的分组子组件被清空卸载、展开态 `icon-folder` 退化回 `1×1`。
+- **决策**：
+  - **状态同步热启动镜像**：`adaptiveStateStorage` 在读写 `chrome.storage.local` 时同步镜像至 `localStorage`；Store 初始化阶段通过 `resolveInitialBootDesktopState()` 同步还原真实桌面，且当异步 `chrome.storage.local` 内容与热启动快照一致时跳过对象重建；`GridCanvas` 通过 `estimateInitialCanvasWidth()` 在首帧同步估算有效画布宽度。
+  - **持久化有界 LRU 图标缓存**：`SiteLogo` 将已验证的图标 URL、可选压缩内联 `DataURL`（单条 `<= 16KB`、总量有界）与失败候选 TTL 持久化至 `localStorage`（`cybertab:logo-cache-v2`，严格限制 `<= 256` 条 LRU），新开标签页首帧同步命中直出，禁用缓存命中项的首帧底色/透明度过渡。
+  - **面板级状态隔离与空闲预热**：每个 `DesktopGridPanel` 直接消费自身 `desk.widgets/groups/layouts`（切屏时保持引用恒等）并向下传递给 `memo` 化的 `WidgetWrapper` 与 `GroupContainer`（`Collapsible.Content forceMount` 保活）；首屏稳定后通过 `warmDesktopLogos` 与 `requestIdleCallback` 分片静默预挂载其余桌面组合，使首次切屏同样零等待、零闪烁。

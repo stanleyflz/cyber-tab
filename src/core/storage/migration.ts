@@ -114,61 +114,55 @@ export function repairDesktopSlice(
     }
 
     const lgById = new Map(cleanedLayouts.lg.map((entry) => [entry.i, entry]));
-    let xsCursorX = 0;
-    let xsCursorY = nextBottomY(items);
-    let xsRowHeight = 0;
+    let cursorX = 0;
+    let cursorY = nextBottomY(items);
+    let rowHeight = 0;
 
     for (const rootId of rootIds) {
       if (seen.has(rootId)) continue;
       const isGroup = Boolean(cleanedGroups[rootId]);
       const group = cleanedGroups[rootId];
-      if (bp === 'xs') {
-        const lgItem = lgById.get(rootId);
-        const derivedW = isGroup
+      const lgItem = lgById.get(rootId);
+
+      const derivedW = isGroup
+        ? bp === 'xs'
           ? maxCols
-          : lgItem
+          : Math.min(lgItem?.w ?? 4, maxCols)
+        : lgItem
+          ? bp === 'xs'
             ? lgItem.w <= 2
               ? Math.min(lgItem.w, maxCols)
               : maxCols
-            : maxCols;
-        const derivedH = isGroup
-          ? group?.collapsed
-            ? 1
-            : group?.expandedHeight ?? 4
-          : lgItem?.h ?? 3;
-        if (xsCursorX > 0 && xsCursorX + derivedW > maxCols) {
-          xsCursorX = 0;
-          xsCursorY += xsRowHeight;
-          xsRowHeight = 0;
-        }
-        items.push({
-          i: rootId,
-          x: xsCursorX,
-          y: xsCursorY,
-          w: derivedW,
-          h: derivedH,
-          minW: 1,
-          minH: isGroup && group?.collapsed ? 1 : 1,
-        });
-        xsCursorX += derivedW;
-        xsRowHeight = Math.max(xsRowHeight, derivedH);
-        if (xsCursorX >= maxCols) {
-          xsCursorX = 0;
-          xsCursorY += xsRowHeight;
-          xsRowHeight = 0;
-        }
-      } else {
-        const defaultW = Math.min(4, maxCols);
-        const defaultH = isGroup ? (group?.collapsed ? 1 : group?.expandedHeight ?? 4) : 3;
-        items.push({
-          i: rootId,
-          x: 0,
-          y: nextBottomY(items),
-          w: defaultW,
-          h: defaultH,
-          minW: Math.min(isGroup ? 3 : 2, maxCols),
-          minH: isGroup && group?.collapsed ? 1 : 2,
-        });
+            : Math.max(1, Math.min(lgItem.w, maxCols))
+          : Math.min(4, maxCols);
+      const derivedH = isGroup
+        ? group?.collapsed
+          ? 1
+          : group?.expandedHeight ?? lgItem?.h ?? 4
+        : Math.max(1, lgItem?.h ?? 3);
+
+      if (cursorX > 0 && cursorX + derivedW > maxCols) {
+        cursorX = 0;
+        cursorY += rowHeight;
+        rowHeight = 0;
+      }
+
+      items.push({
+        i: rootId,
+        x: cursorX,
+        y: cursorY,
+        w: derivedW,
+        h: derivedH,
+        minW: Math.min(lgItem?.minW ?? (isGroup ? 3 : 1), maxCols),
+        minH: isGroup && group?.collapsed ? 1 : lgItem?.minH ?? 1,
+      });
+
+      cursorX += derivedW;
+      rowHeight = Math.max(rowHeight, derivedH);
+      if (cursorX >= maxCols) {
+        cursorX = 0;
+        cursorY += rowHeight;
+        rowHeight = 0;
       }
     }
 

@@ -10,7 +10,7 @@ import {
   Trash2,
   Ungroup,
 } from 'lucide-react';
-import { type KeyboardEvent, useEffect, useState } from 'react';
+import { type KeyboardEvent, memo, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -26,11 +26,14 @@ import { Input } from '@/components/ui/input';
 import { useI18n } from '@/core/i18n';
 import { useAppStore } from '@/core/store/useAppStore';
 import { ACCENT_PALETTES, cn, getGlassSurfaceStyle } from '@/lib/utils';
-import type { WidgetGroup } from '@/types/schema';
+import type { BreakpointsLayout, WidgetGroup, WidgetInstance } from '@/types/schema';
 import { WidgetWrapper } from './WidgetWrapper';
 
 interface GroupContainerProps {
   group: WidgetGroup;
+  desktopWidgets?: Record<string, WidgetInstance>;
+  desktopGroups?: Record<string, WidgetGroup>;
+  desktopLayouts?: BreakpointsLayout;
 }
 
 const COLUMN_GRID_CLASSES: Record<number, string> = {
@@ -41,11 +44,17 @@ const COLUMN_GRID_CLASSES: Record<number, string> = {
   6: 'grid-cols-3 md:grid-cols-4 xl:grid-cols-6',
 };
 
-export function GroupContainer({ group }: GroupContainerProps) {
+export const GroupContainer = memo(function GroupContainer({
+  group,
+  desktopWidgets,
+  desktopGroups,
+  desktopLayouts,
+}: GroupContainerProps) {
   const { t } = useI18n();
   const editMode = useAppStore((s) => s.editMode);
   const theme = useAppStore((s) => s.theme);
-  const widgets = useAppStore((s) => s.widgets);
+  const storeWidgets = useAppStore((s) => (desktopWidgets ? null : s.widgets));
+  const widgets = desktopWidgets ?? storeWidgets ?? {};
   const renameGroup = useAppStore((s) => s.renameGroup);
   const setGroupColumns = useAppStore((s) => s.setGroupColumns);
   const toggleGroupCollapse = useAppStore((s) => s.toggleGroupCollapse);
@@ -266,7 +275,11 @@ export function GroupContainer({ group }: GroupContainerProps) {
         ) : null}
       </header>
 
-      <Collapsible.Content className="min-h-0 flex-1 overflow-y-auto p-2.5">
+      <Collapsible.Content
+        forceMount
+        hidden={group.collapsed}
+        className={cn('min-h-0 flex-1 overflow-y-auto p-2.5', group.collapsed && 'hidden')}
+      >
         {children.length === 0 ? (
           <div className="flex h-full min-h-[96px] items-center justify-center rounded-xl border border-dashed border-white/20 p-4">
             <Button
@@ -294,6 +307,8 @@ export function GroupContainer({ group }: GroupContainerProps) {
                 embedded
                 groupIndex={index}
                 groupTotal={children.length}
+                desktopGroups={desktopGroups}
+                desktopLayouts={desktopLayouts}
               />
             ))}
           </div>
@@ -301,4 +316,4 @@ export function GroupContainer({ group }: GroupContainerProps) {
       </Collapsible.Content>
     </Collapsible.Root>
   );
-}
+});

@@ -2,6 +2,8 @@ import {
   closestCenter,
   DndContext,
   type DragEndEvent,
+  DragOverlay,
+  type DragStartEvent,
   PointerSensor,
   TouchSensor,
   useSensor,
@@ -35,6 +37,8 @@ import {
 import {
   type PointerEvent as ReactPointerEvent,
   type WheelEvent,
+  useEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -55,6 +59,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useI18n } from '@/core/i18n';
 import { useAppStore } from '@/core/store/useAppStore';
+import { isLayoutProbeEnabled, probeElementStability } from '@/lib/debug/layoutProbe';
 import { cn, getGlassSurfaceStyle } from '@/lib/utils';
 import { useViewport } from '@/lib/viewport';
 import type { DesktopIconName, DesktopSpace, SidebarPosition } from '@/types/schema';
@@ -116,13 +121,13 @@ function SortableSidebarItem({
         <div
           ref={setNodeRef}
           style={{
-            transform: CSS.Transform.toString(transform),
-            transition,
+            transform: isDragging ? undefined : CSS.Translate.toString(transform),
+            transition: isDragging ? undefined : transition,
           }}
           className={cn(
             'relative shrink-0',
             isHorizontal ? 'h-full' : 'w-full',
-            isDragging && 'z-40 opacity-60',
+            isDragging && 'z-40 opacity-30',
           )}
         >
           <button
@@ -132,7 +137,8 @@ function SortableSidebarItem({
             {...listeners}
             title={label}
             className={cn(
-              'relative flex items-center justify-center text-center transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/40',
+              'relative flex items-center justify-center text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/40',
+              !isDragging && 'transition-colors duration-150',
               isHorizontal
                 ? cn('h-full px-3.5', isCompactIconOnly ? 'flex-row gap-1.5' : 'flex-col gap-1')
                 : isWideVertical
@@ -147,13 +153,15 @@ function SortableSidebarItem({
                   : 'text-slate-300/85 hover:bg-white/[0.08] hover:text-white',
             )}
           >
-            {active ? (
-              <span
-                aria-hidden="true"
-                className={cn('absolute bg-sky-400', indicatorClass)}
-              />
-            ) : null}
-            <Icon className="h-[19px] w-[19px] shrink-0" strokeWidth={active ? 2 : 1.7} />
+            <span
+              aria-hidden="true"
+              className={cn(
+                'pointer-events-none absolute bg-sky-400 transition-opacity duration-150',
+                indicatorClass,
+                active ? 'opacity-100' : 'opacity-0',
+              )}
+            />
+            <Icon className="h-[19px] w-[19px] shrink-0" strokeWidth={active ? 2 : 1.75} />
             {!isCompactIconOnly || isHorizontal ? (
               <span
                 className={cn(
@@ -191,6 +199,7 @@ export function WorkspaceSidebar() {
   const { locale, setLocale, t } = useI18n();
   const vp = useViewport();
   const isMobile = vp.isMobile;
+  const hydrated = useAppStore((s) => s.hydrated);
   const desktops = useAppStore((s) => s.desktops);
   const activeDesktopId = useAppStore((s) => s.activeDesktopId);
   const cleanScreen = useAppStore((s) => s.cleanScreen);
@@ -216,8 +225,21 @@ export function WorkspaceSidebar() {
   const [addOpen, setAddOpen] = useState(false);
   const [editingDesktop, setEditingDesktop] = useState<DesktopSpace | null>(null);
   const [isResizing, setIsResizing] = useState(false);
+  const [draggingDesktopId, setDraggingDesktopId] = useState<string | null>(null);
   const lastWheelAtRef = useRef(0);
+  const asideRef = useRef<HTMLElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isLayoutProbeEnabled() || !asideRef.current) return;
+    return probeElementStability(asideRef.current, `sidebar:${activeDesktopId}`, 900);
+  }, [activeDesktopId]);
+
+  const desktopIds = useMemo(() => desktops.map((d) => d.id), [desktops]);
+  const draggingDesktop = useMemo(
+    () => (draggingDesktopId ? desktops.find((d) => d.id === draggingDesktopId) ?? null : null),
+    [desktops, draggingDesktopId],
+  );
 
   const sidebar = resolveSidebarConfig(theme.sidebar);
   const position: SidebarPosition = isMobile ? 'bottom' : sidebar.position;
@@ -250,7 +272,16 @@ export function WorkspaceSidebar() {
     return desk.name;
   };
 
+  const handleDragStart = (event: DragStartEvent) => {
+    setDraggingDesktopId(String(event.active.id));
+  };
+
+  const handleDragCancel = () => {
+    setDraggingDesktopId(null);
+  };
+
   const handleDragEnd = (event: DragEndEvent) => {
+    setDraggingDesktopId(null);
     const { active, over } = event;
     if (!over || active.id === over.id) return;
     const oldIndex = desktops.findIndex((d) => d.id === active.id);
@@ -292,8 +323,8 @@ export function WorkspaceSidebar() {
     if (theme.swipeSwitchDesktop === false) return;
 
     const now = Date.now();
-    if (now - lastWheelAtRef.current < 320) return;
-    if (Math.abs(event.deltaY) < 12) return;
+    if (now - lastWheelAtRef.current < 500) return;
+    if (Math.abs(event.deltaY) < 24) return;
     lastWheelAtRef.current = now;
     stepDesktop(event.deltaY > 0 ? 1 : -1);
   };
@@ -345,7 +376,7 @@ export function WorkspaceSidebar() {
     toast.success(t.sidebar.deletedToast);
   };
 
-  if (cleanScreen) {
+  if (!hydrated || cleanScreen) {
     return null;
   }
 
@@ -432,15 +463,14 @@ export function WorkspaceSidebar() {
 
   return (
     <aside
+      ref={asideRef}
       data-workspace-sidebar="true"
       aria-label={t.sidebar.navLabel}
       onWheel={handleWheel}
       onContextMenu={(e) => e.stopPropagation()}
       style={{
-        backgroundColor: glass.backgroundColor,
-        backdropFilter: glass.backdropFilter,
-        WebkitBackdropFilter: glass.WebkitBackdropFilter,
         borderColor: glass.borderColor,
+        isolation: 'isolate',
         width: isHorizontal ? undefined : effectiveSize,
         height: isHorizontal
           ? isMobile
@@ -455,6 +485,20 @@ export function WorkspaceSidebar() {
         asidePosClass,
       )}
     >
+      {/* Dedicated static glass backdrop layer isolated from foreground icons so Chromium/Metal
+          never drops or flickers sidebar icons when sibling canvas transitions or active item changes. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10"
+        style={{
+          backgroundColor: glass.backgroundColor,
+          backdropFilter: glass.backdropFilter,
+          WebkitBackdropFilter: glass.WebkitBackdropFilter,
+          transform: 'translate3d(0, 0, 0)',
+          backfaceVisibility: 'hidden',
+          contain: 'strict',
+        }}
+      />
       {/* Scrollable workspace items (zero visible scrollbar) */}
       <div
         ref={scrollContainerRef}
@@ -474,10 +518,12 @@ export function WorkspaceSidebar() {
           <DndContext
             sensors={sensors}
             collisionDetection={closestCenter}
+            onDragStart={handleDragStart}
+            onDragCancel={handleDragCancel}
             onDragEnd={handleDragEnd}
           >
             <SortableContext
-              items={desktops.map((d) => d.id)}
+              items={desktopIds}
               strategy={isHorizontal ? horizontalListSortingStrategy : verticalListSortingStrategy}
             >
               {desktops.map((desk) => (
@@ -496,6 +542,48 @@ export function WorkspaceSidebar() {
                 />
               ))}
             </SortableContext>
+            <DragOverlay dropAnimation={null}>
+              {draggingDesktop ? (() => {
+                const DragIcon = DESKTOP_ICONS[draggingDesktop.icon] ?? DESKTOP_ICONS.home;
+                const dragLabel = getDesktopLabel(draggingDesktop);
+                const isWideVertical = !isHorizontal && effectiveSize >= 116;
+                const isCompactIconOnly = effectiveSize < 64;
+                return (
+                  <div
+                    style={{
+                      backgroundColor: glass.backgroundColor,
+                      backdropFilter: glass.backdropFilter,
+                      WebkitBackdropFilter: glass.WebkitBackdropFilter,
+                      borderColor: glass.borderColor,
+                    }}
+                    className={cn(
+                      'pointer-events-none flex items-center justify-center rounded-xl border text-center shadow-2xl',
+                      glass.isLight ? 'text-slate-900' : 'text-white',
+                      isHorizontal
+                        ? cn(
+                            'h-full px-3.5',
+                            isCompactIconOnly ? 'flex-row gap-1.5' : 'flex-col gap-1',
+                          )
+                        : isWideVertical
+                          ? 'w-full flex-row justify-start gap-2.5 px-3.5 py-2.5 text-left'
+                          : 'w-full flex-col gap-1 py-3',
+                    )}
+                  >
+                    <DragIcon className="h-[19px] w-[19px] shrink-0" strokeWidth={2} />
+                    {!isCompactIconOnly || isHorizontal ? (
+                      <span
+                        className={cn(
+                          'truncate text-[11px] font-medium leading-none',
+                          isWideVertical ? 'min-w-0 flex-1 text-xs' : 'max-w-[66px]',
+                        )}
+                      >
+                        {dragLabel}
+                      </span>
+                    ) : null}
+                  </div>
+                );
+              })() : null}
+            </DragOverlay>
           </DndContext>
 
           <DesktopGroupEditorPopover

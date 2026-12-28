@@ -3,6 +3,7 @@ import { AlertTriangle, RotateCcw } from 'lucide-react';
 import { useEffect } from 'react';
 import { ErrorBoundary, type FallbackProps } from 'react-error-boundary';
 import { toast, Toaster, useSonner } from 'sonner';
+import { useSWRConfig } from 'swr';
 import { CanvasContextMenu } from '@/components/layout/CanvasContextMenu';
 import { GridCanvas } from '@/components/layout/GridCanvas';
 import { WorkspaceSidebar } from '@/components/layout/sidebar/WorkspaceSidebar';
@@ -100,6 +101,7 @@ function ThemedToaster() {
 export function App() {
   const { locale, t } = useI18n();
   const glassMode = useAppStore((s) => s.theme.glassMode);
+  const { mutate } = useSWRConfig();
 
   useEffect(() => {
     document.documentElement.lang = locale === 'zh' ? 'zh-CN' : 'en';
@@ -109,6 +111,22 @@ export function App() {
   useEffect(() => {
     document.documentElement.dataset.glassMode = glassMode;
   }, [glassMode]);
+
+  // Soft hot-reload on Cmd/Ctrl+R or F5 (keep Shift+Reload as browser hard refresh):
+  // keeps wallpaper, sidebar, and mounted desktop icon DOM completely steady while revalidating live data.
+  useEffect(() => {
+    const handleSoftRefresh = (event: KeyboardEvent) => {
+      if (event.shiftKey || event.altKey) return;
+      const isF5 = event.key === 'F5';
+      const isModR = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'r';
+      if (!isF5 && !isModR) return;
+      event.preventDefault();
+      void mutate(() => true);
+      window.dispatchEvent(new CustomEvent('cybertab:soft-refresh'));
+    };
+    window.addEventListener('keydown', handleSoftRefresh);
+    return () => window.removeEventListener('keydown', handleSoftRefresh);
+  }, [mutate]);
 
   return (
     <ErrorBoundary FallbackComponent={RootErrorFallback}>

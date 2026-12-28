@@ -32,6 +32,52 @@ export const GRADIENT_PRESETS: Record<GradientPreset, { style: string }> = {
 
 const CROSSFADE_DURATION_MS = 750;
 const CROSSFADE_EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
+const LAST_WALLPAPER_SNAPSHOT_KEY = 'cybertab:last-wallpaper-v1';
+
+interface LastWallpaperSnapshot {
+  mode: 'daily' | 'url';
+  src: string;
+  caption?: string;
+}
+
+function readLastWallpaperSnapshot(): LastWallpaperSnapshot | null {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return null;
+    const raw = window.localStorage.getItem(LAST_WALLPAPER_SNAPSHOT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<LastWallpaperSnapshot>;
+    if (
+      (parsed.mode === 'daily' || parsed.mode === 'url') &&
+      typeof parsed.src === 'string' &&
+      isSafeHttpUrl(parsed.src)
+    ) {
+      return {
+        mode: parsed.mode,
+        src: parsed.src,
+        caption: typeof parsed.caption === 'string' ? parsed.caption : undefined,
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function writeLastWallpaperSnapshot(snapshot: LastWallpaperSnapshot | null): void {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    if (!snapshot) {
+      window.localStorage.removeItem(LAST_WALLPAPER_SNAPSHOT_KEY);
+      if (typeof document !== 'undefined' && document.body) {
+        document.body.style.backgroundImage = '';
+      }
+      return;
+    }
+    window.localStorage.setItem(LAST_WALLPAPER_SNAPSHOT_KEY, JSON.stringify(snapshot));
+  } catch {
+    // Ignore storage quota or privacy-mode errors
+  }
+}
 
 interface BingResponse {
   images?: Array<{
@@ -182,23 +228,38 @@ export function useDailyWallpaper(enabled: boolean, dailyIndex: number) {
 export function WallpaperLayer() {
   const wallpaper = useAppStore((s) => s.wallpaper);
   const editMode = useAppStore((s) => s.editMode);
+  const hydrated = useAppStore((s) => s.hydrated);
 
   const [localObjectUrl, setLocalObjectUrl] = useState<string | null>(null);
   const [localLoading, setLocalLoading] = useState(false);
 
-  const [baseSlide, setBaseSlide] = useState<WallpaperSlide | null>(null);
+  // Hydrate the last rendered http(s) wallpaper synchronously before first paint
+  // so normal refreshes keep the background steady without flashing empty or re-fading.
+  const initialSnapshotRef = useRef<LastWallpaperSnapshot | null | undefined>(undefined);
+  if (initialSnapshotRef.current === undefined) {
+    initialSnapshotRef.current = readLastWallpaperSnapshot();
+  }
+  const initialSlide: WallpaperSlide | null = initialSnapshotRef.current
+    ? {
+        id: 0,
+        src: initialSnapshotRef.current.src,
+        caption: initialSnapshotRef.current.caption,
+      }
+    : null;
+
+  const [baseSlide, setBaseSlide] = useState<WallpaperSlide | null>(initialSlide);
   const [baseVisible, setBaseVisible] = useState(true);
   const [incomingSlide, setIncomingSlide] = useState<WallpaperSlide | null>(null);
   const [incomingVisible, setIncomingVisible] = useState(false);
 
   const nextSlideIdRef = useRef(1);
-  const activeSrcRef = useRef<string | null>(null);
+  const activeSrcRef = useRef<string | null>(initialSlide?.src ?? null);
   const commitTimerRef = useRef<number | null>(null);
   const fadeOutTimerRef = useRef<number | null>(null);
   const ownedBlobUrlsRef = useRef<Set<string>>(new Set());
 
   const dailyIndex = wallpaper.dailyIndex ?? 0;
-  const { data: dailyData } = useDailyWallpaper(wallpaper.mode === 'daily', dailyIndex);
+  const { data: dailyData } = useDailyWallpaper(hydrated && wallpaper.mode === 'daily', dailyIndex);
 
   useEffect(() => {
     let active = true;
@@ -260,7 +321,9 @@ export function WallpaperLayer() {
   let candidateList: string[] = [];
   let targetCaption: string | undefined;
 
-  if (wallpaper.mode === 'url') {
+  if (!hydrated) {
+    targetKind = 'loading';
+  } else if (wallpaper.mode === 'url') {
     if (isSafeHttpUrl(wallpaper.remoteUrl)) {
       targetKind = 'image';
       candidateList = [wallpaper.remoteUrl];
@@ -292,6 +355,7 @@ export function WallpaperLayer() {
     }
 
     if (targetKind === 'none') {
+      writeLastWallpaperSnapshot(null);
       activeSrcRef.current = null;
       if (commitTimerRef.current !== null) {
         window.clearTimeout(commitTimerRef.current);
@@ -319,6 +383,13 @@ export function WallpaperLayer() {
         window.clearTimeout(fadeOutTimerRef.current);
         fadeOutTimerRef.current = null;
       }
+      if (wallpaper.mode === 'daily' || wallpaper.mode === 'url') {
+        writeLastWallpaperSnapshot({
+          mode: wallpaper.mode,
+          src: activeSrcRef.current,
+          caption: targetCaption,
+        });
+      }
       setBaseVisible(true);
       return;
     }
@@ -340,6 +411,15 @@ export function WallpaperLayer() {
       }
 
       activeSrcRef.current = loadedUrl;
+      if (wallpaper.mode === 'daily' || wallpaper.mode === 'url') {
+        writeLastWallpaperSnapshot({
+          mode: wallpaper.mode,
+          src: loadedUrl,
+          caption: targetCaption,
+        });
+      } else {
+        writeLastWallpaperSnapshot(null);
+      }
       const nextSlide: WallpaperSlide = {
         id: nextSlideIdRef.current++,
         src: loadedUrl,
@@ -355,7 +435,7 @@ export function WallpaperLayer() {
     return () => {
       cancelled = true;
     };
-  }, [targetKind, candidateKey, targetCaption]);
+  }, [targetKind, candidateKey, targetCaption, wallpaper.mode]);
 
   useEffect(() => {
     if (!incomingSlide) return;
@@ -410,6 +490,13 @@ export function WallpaperLayer() {
           key={`base-${baseSlide.id}`}
           src={baseSlide.src}
           alt=""
+          onError={() => {
+            if (activeSrcRef.current === baseSlide.src) {
+              activeSrcRef.current = null;
+            }
+            writeLastWallpaperSnapshot(null);
+            setBaseSlide(null);
+          }}
           className="wallpaper-crossfade-layer absolute inset-0 h-full w-full object-cover object-center"
           style={{
             opacity: baseVisible ? 1 : 0,

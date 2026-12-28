@@ -4,7 +4,11 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { immer } from 'zustand/middleware/immer';
 import { widgetRegistry } from '@/core/registry/widgetRegistry';
 import { migratePersistedState, repairStateIntegrity } from '@/core/storage/migration';
-import { adaptiveStateStorage } from '@/core/storage/storageAdapter';
+import {
+  adaptiveStateStorage,
+  hasChromeStorageLocal,
+  readSyncPersistedStateRaw,
+} from '@/core/storage/storageAdapter';
 import {
   type AppPersistedState,
   type BreakpointKey,
@@ -650,7 +654,47 @@ function loadDesktopIntoRoot(state: AppPersistedState, desktop: DesktopSpace): v
   state.layouts = clonePlain(desktop.layouts);
 }
 
-const initialDesktop = createDefaultDesktopState();
+export const PERSIST_STORAGE_KEY = 'cybertab-state-v1';
+
+interface InitialBootPayload {
+  state: AppPersistedState;
+  rawPersistedSnapshot: string | null;
+  hasSyncSnapshot: boolean;
+}
+
+export function resolveInitialBootDesktopState(
+  rawOverride?: string | null,
+): InitialBootPayload {
+  const raw = rawOverride !== undefined ? rawOverride : readSyncPersistedStateRaw(PERSIST_STORAGE_KEY);
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw) as { state?: unknown; version?: unknown };
+      const payload =
+        parsed && typeof parsed === 'object' && 'state' in parsed ? parsed.state : parsed;
+      const version =
+        parsed && typeof parsed === 'object' && typeof parsed.version === 'number'
+          ? parsed.version
+          : CURRENT_SCHEMA_VERSION;
+      if (payload && typeof payload === 'object') {
+        return {
+          state: migratePersistedState(payload, version),
+          rawPersistedSnapshot: JSON.stringify(payload),
+          hasSyncSnapshot: true,
+        };
+      }
+    } catch {
+      // Corrupted snapshot falls back cleanly to defaults / chrome.storage.local rehydration
+    }
+  }
+  return {
+    state: createDefaultDesktopState(),
+    rawPersistedSnapshot: null,
+    hasSyncSnapshot: false,
+  };
+}
+
+let bootPayload = resolveInitialBootDesktopState();
+const initialDesktop = bootPayload.state;
 
 export const useAppStore = create<AppStore>()(
   persist(
@@ -664,7 +708,7 @@ export const useAppStore = create<AppStore>()(
       canvasSettingsOpen: false,
       libraryOpen: false,
       libraryTargetGroupId: null,
-      hydrated: false,
+      hydrated: bootPayload.hasSyncSnapshot || !hasChromeStorageLocal(),
 
       setHydrated: (value) =>
         set((state) => {
@@ -780,7 +824,6 @@ export const useAppStore = create<AppStore>()(
           const prevIdx = state.desktops.findIndex((d) => d.id === state.activeDesktopId);
           const nextIdx = state.desktops.findIndex((d) => d.id === desktopId);
           if (nextIdx === -1) return;
-          syncActiveDesktop(state);
           state.desktopTransitionDir = nextIdx >= prevIdx ? 1 : -1;
           loadDesktopIntoRoot(state, state.desktops[nextIdx]);
           state.activeWidgetSettingsId = null;
@@ -794,7 +837,6 @@ export const useAppStore = create<AppStore>()(
           if (curIdx === -1) return;
           const nextIdx = (((curIdx + delta) % count) + count) % count;
           if (nextIdx === curIdx) return;
-          syncActiveDesktop(state);
           state.desktopTransitionDir = delta;
           loadDesktopIntoRoot(state, state.desktops[nextIdx]);
           state.activeWidgetSettingsId = null;
@@ -1514,7 +1556,7 @@ export const useAppStore = create<AppStore>()(
         }),
     })),
     {
-      name: 'cybertab-state-v1',
+      name: PERSIST_STORAGE_KEY,
       version: CURRENT_SCHEMA_VERSION,
       storage: createJSONStorage(() => adaptiveStateStorage),
       partialize: (state): AppPersistedState => ({
@@ -1533,17 +1575,35 @@ export const useAppStore = create<AppStore>()(
         if (!persistedState || typeof persistedState !== 'object') {
           return currentState;
         }
+        // Skip redundant object recreation if async chrome.storage.local matches the sync hot-boot snapshot
+        if (bootPayload.rawPersistedSnapshot !== null) {
+          const snapshotToCompare = bootPayload.rawPersistedSnapshot;
+          bootPayload = { ...bootPayload, rawPersistedSnapshot: null };
+          try {
+            if (JSON.stringify(persistedState) === snapshotToCompare) {
+              return {
+                ...currentState,
+                hydrated: true,
+              };
+            }
+          } catch {
+            // Fall through to full migration merge
+          }
+        }
         const repaired = migratePersistedState(persistedState, CURRENT_SCHEMA_VERSION);
         return {
           ...currentState,
           ...repaired,
           sidebarExpanded: repaired.theme.sidebar.defaultExpanded,
+          hydrated: true,
         };
       },
       onRehydrateStorage: () => (state) => {
         if (state) {
-          state.setSidebarExpanded(state.theme.sidebar?.defaultExpanded ?? true);
-          state.setHydrated(true);
+          if (!state.hydrated) {
+            state.setSidebarExpanded(state.theme.sidebar?.defaultExpanded ?? true);
+            state.setHydrated(true);
+          }
         }
       },
     },

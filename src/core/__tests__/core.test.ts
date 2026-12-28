@@ -5,6 +5,7 @@ import {
   computeDampedPull,
   DESKTOP_BOUNDARY_SETTLE_MS,
   DESKTOP_WHEEL_SWITCH_THRESHOLD,
+  estimateInitialCanvasWidth,
 } from '@/components/layout/GridCanvas';
 import {
   buildBingUhdUrl,
@@ -32,7 +33,11 @@ import {
   MAX_WALLPAPER_BLOB_BYTES,
   saveWallpaperBlob,
 } from '@/core/storage/storageAdapter';
-import { createDefaultDesktopState, useAppStore } from '@/core/store/useAppStore';
+import {
+  createDefaultDesktopState,
+  resolveInitialBootDesktopState,
+  useAppStore,
+} from '@/core/store/useAppStore';
 import { CURRENT_SCHEMA_VERSION } from '@/types/schema';
 import { ACCENT_PALETTES, getModalGlassSurface, isSafeHttpUrl } from '@/lib/utils';
 import { registerBuiltinWidgets } from '@/widgets';
@@ -48,6 +53,7 @@ import {
   getResolvedLogoCacheSize,
   MAX_LOGO_CACHE_ENTRIES,
   setResolvedLogoCache,
+  warmDesktopLogos,
 } from '@/components/shared/SiteLogo';
 import { resolveWeatherVisual } from '@/widgets/weather/WeatherWidget';
 
@@ -907,5 +913,111 @@ describe('CyberTab core infrastructure', () => {
     expect(useAppStore.getState().widgets[remoteId]).toBeUndefined();
     const devDesk = useAppStore.getState().desktops.find((d) => d.id === devDeskId)!;
     expect(devDesk.widgets[remoteId]?.type).toBe('weather');
+  });
+
+  it('derives md and sm layouts from lg sizes without inflating 1x1 shortcuts to 4x3', () => {
+    const partialImport = {
+      schemaVersion: CURRENT_SCHEMA_VERSION,
+      desktops: [
+        {
+          id: 'desktop-home',
+          name: '主页',
+          icon: 'home',
+          widgets: {
+            'sc-1': { id: 'sc-1', type: 'shortcut', config: { name: 'A', url: 'https://a.com' } },
+            'sc-2': { id: 'sc-2', type: 'shortcut', config: { name: 'B', url: 'https://b.com' } },
+          },
+          layouts: {
+            lg: [
+              { i: 'sc-1', x: 0, y: 0, w: 1, h: 1 },
+              { i: 'sc-2', x: 1, y: 0, w: 1, h: 1 },
+            ],
+          },
+        },
+      ],
+      activeDesktopId: 'desktop-home',
+    };
+
+    const migrated = migratePersistedState(partialImport, CURRENT_SCHEMA_VERSION);
+    for (const bp of ['lg', 'md', 'sm', 'xs'] as const) {
+      const a = migrated.layouts[bp].find((item) => item.i === 'sc-1')!;
+      const b = migrated.layouts[bp].find((item) => item.i === 'sc-2')!;
+      expect(a.w).toBe(1);
+      expect(a.h).toBe(1);
+      expect(b.w).toBe(1);
+      expect(b.h).toBe(1);
+      expect(b.x).toBe(1);
+      expect(b.y).toBe(0);
+    }
+  });
+
+  it('restores hot-boot snapshot synchronously, estimates Frame-0 canvas width, and preserves desktop object references across switches', () => {
+    const customState = createDefaultDesktopState();
+    customState.locale = 'en';
+    customState.activeDesktopId = 'desktop-dev';
+    const rawPersisted = JSON.stringify({
+      state: customState,
+      version: CURRENT_SCHEMA_VERSION,
+    });
+
+    const booted = resolveInitialBootDesktopState(rawPersisted);
+    expect(booted.hasSyncSnapshot).toBe(true);
+    expect(booted.state.locale).toBe('en');
+    expect(booted.state.activeDesktopId).toBe('desktop-dev');
+
+    const fallbackBoot = resolveInitialBootDesktopState('{corrupted-json');
+    expect(fallbackBoot.hasSyncSnapshot).toBe(false);
+    expect(fallbackBoot.state.activeDesktopId).toBe('desktop-home');
+
+    // Frame-0 canvas width estimation prevents 0px blank mount
+    expect(
+      estimateInitialCanvasWidth({
+        viewportWidth: 1440,
+        isMobile: false,
+        horizontalPadding: 108,
+        gridCols: 12,
+        gap: 16,
+      }),
+    ).toBe(1112);
+    expect(
+      estimateInitialCanvasWidth({
+        viewportWidth: 390,
+        isMobile: true,
+        horizontalPadding: 24,
+        gridCols: 12,
+        gap: 16,
+      }),
+    ).toBe(366);
+
+    // Switching desktops keeps each desktop's widgets/groups/layouts object identity stable for React.memo
+    useAppStore.getState().resetToDefault();
+    const beforeHome = useAppStore
+      .getState()
+      .desktops.find((d) => d.id === 'desktop-home')!;
+    const beforeDev = useAppStore
+      .getState()
+      .desktops.find((d) => d.id === 'desktop-dev')!;
+    const homeWidgetsRef = beforeHome.widgets;
+    const homeLayoutsRef = beforeHome.layouts;
+    const devWidgetsRef = beforeDev.widgets;
+
+    useAppStore.getState().switchDesktop('desktop-dev');
+    useAppStore.getState().stepDesktop(1);
+    useAppStore.getState().switchDesktop('desktop-home');
+
+    const afterHome = useAppStore
+      .getState()
+      .desktops.find((d) => d.id === 'desktop-home')!;
+    const afterDev = useAppStore
+      .getState()
+      .desktops.find((d) => d.id === 'desktop-dev')!;
+    expect(afterHome.widgets).toBe(homeWidgetsRef);
+    expect(afterHome.layouts).toBe(homeLayoutsRef);
+    expect(afterDev.widgets).toBe(devWidgetsRef);
+
+    // Pre-warming cached desktop logos executes cleanly without throwing in Node/browser
+    const ghCandidates = buildLogoCandidates('https://github.com', 'auto', '');
+    setResolvedLogoCache(ghCandidates.join('|'), ghCandidates[0]);
+    expect(() => warmDesktopLogos(useAppStore.getState().desktops)).not.toThrow();
   });
 });

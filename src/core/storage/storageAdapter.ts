@@ -11,7 +11,7 @@ export const MAX_WALLPAPER_BLOB_BYTES = 12 * 1024 * 1024;
 /** Max cached Bing daily wallpaper metadata records kept in IndexedDB. */
 export const MAX_DAILY_WALLPAPER_CACHE_ENTRIES = 24;
 
-function hasChromeStorageLocal(): boolean {
+export function hasChromeStorageLocal(): boolean {
   return (
     typeof globalThis !== 'undefined' &&
     typeof (globalThis as { chrome?: typeof chrome }).chrome !== 'undefined' &&
@@ -28,9 +28,45 @@ function hasLocalStorage(): boolean {
 }
 
 /**
+ * Synchronously reads the hot-boot snapshot mirrored in `localStorage`
+ * so New Tab opens can render the real persisted desktop on Frame 0
+ * instead of flashing default widgets while `chrome.storage.local` resolves.
+ */
+export function readSyncPersistedStateRaw(name: string): string | null {
+  try {
+    if (hasLocalStorage()) {
+      return window.localStorage.getItem(name);
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeSyncPersistedStateRaw(name: string, value: string): void {
+  try {
+    if (hasLocalStorage()) {
+      window.localStorage.setItem(name, value);
+    }
+  } catch {
+    // Best-effort mirror; chrome.storage.local remains authoritative in MV3
+  }
+}
+
+export function removeSyncPersistedStateRaw(name: string): void {
+  try {
+    if (hasLocalStorage()) {
+      window.localStorage.removeItem(name);
+    }
+  } catch {
+    // Ignore privacy-mode or quota errors
+  }
+}
+
+/**
  * Environment-adaptive Zustand storage backend.
- * Prefers `chrome.storage.local` inside MV3 extension context and falls back
- * cleanly to `localStorage` during local Vite development or Node tests.
+ * Prefers `chrome.storage.local` inside MV3 extension context while keeping
+ * a synchronous `localStorage` hot-boot mirror for zero-flash first paint.
  */
 export const adaptiveStateStorage: StateStorage = {
   async getItem(name: string): Promise<string | null> {
@@ -38,28 +74,29 @@ export const adaptiveStateStorage: StateStorage = {
       if (hasChromeStorageLocal()) {
         const result = await chrome.storage.local.get(name);
         const value = result[name];
-        if (typeof value === 'string') return value;
-        if (value !== undefined && value !== null) return JSON.stringify(value);
-        return null;
+        if (typeof value === 'string') {
+          writeSyncPersistedStateRaw(name, value);
+          return value;
+        }
+        if (value !== undefined && value !== null) {
+          const serialized = JSON.stringify(value);
+          writeSyncPersistedStateRaw(name, serialized);
+          return serialized;
+        }
+        return readSyncPersistedStateRaw(name);
       }
-      if (hasLocalStorage()) {
-        return window.localStorage.getItem(name);
-      }
-      return null;
+      return readSyncPersistedStateRaw(name);
     } catch (error) {
       console.error('[CyberTab storage] getItem failed:', error);
-      return null;
+      return readSyncPersistedStateRaw(name);
     }
   },
 
   async setItem(name: string, value: string): Promise<void> {
+    writeSyncPersistedStateRaw(name, value);
     try {
       if (hasChromeStorageLocal()) {
         await chrome.storage.local.set({ [name]: value });
-        return;
-      }
-      if (hasLocalStorage()) {
-        window.localStorage.setItem(name, value);
       }
     } catch (error) {
       console.error('[CyberTab storage] setItem failed:', error);
@@ -67,13 +104,10 @@ export const adaptiveStateStorage: StateStorage = {
   },
 
   async removeItem(name: string): Promise<void> {
+    removeSyncPersistedStateRaw(name);
     try {
       if (hasChromeStorageLocal()) {
         await chrome.storage.local.remove(name);
-        return;
-      }
-      if (hasLocalStorage()) {
-        window.localStorage.removeItem(name);
       }
     } catch (error) {
       console.error('[CyberTab storage] removeItem failed:', error);

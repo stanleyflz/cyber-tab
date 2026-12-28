@@ -8,7 +8,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { type MouseEvent, type PointerEvent, useEffect, useMemo, useRef } from 'react';
+import { memo, type MouseEvent, type PointerEvent, useEffect, useMemo, useRef } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import {
@@ -24,7 +24,7 @@ import { resolveWidgetMeta, widgetRegistry } from '@/core/registry';
 import { useAppStore } from '@/core/store/useAppStore';
 import { ACCENT_PALETTES, BLUR_MODE_TO_PX, cn, getGlassSurfaceStyle } from '@/lib/utils';
 import { useViewport } from '@/lib/viewport';
-import type { WidgetInstance } from '@/types/schema';
+import type { BreakpointsLayout, WidgetGroup, WidgetInstance } from '@/types/schema';
 import { WidgetErrorBoundary } from './WidgetErrorBoundary';
 
 interface WidgetWrapperProps {
@@ -33,22 +33,28 @@ interface WidgetWrapperProps {
   groupIndex?: number;
   groupTotal?: number;
   mergeTargetActive?: boolean;
+  desktopGroups?: Record<string, WidgetGroup>;
+  desktopLayouts?: BreakpointsLayout;
 }
 
-export function WidgetWrapper({
+export const WidgetWrapper = memo(function WidgetWrapper({
   widget,
   embedded = false,
   groupIndex = 0,
   groupTotal = 1,
   mergeTargetActive = false,
+  desktopGroups,
+  desktopLayouts,
 }: WidgetWrapperProps) {
   const { locale, t } = useI18n();
   const { mode: viewport, isMobile, isTouch } = useViewport();
   const editMode = useAppStore((s) => s.editMode);
   const setEditMode = useAppStore((s) => s.setEditMode);
   const theme = useAppStore((s) => s.theme);
-  const groups = useAppStore((s) => s.groups);
-  const layouts = useAppStore((s) => s.layouts);
+  const storeGroups = useAppStore((s) => (desktopGroups ? null : s.groups));
+  const storeLayouts = useAppStore((s) => (desktopLayouts ? null : s.layouts));
+  const groups = desktopGroups ?? storeGroups ?? {};
+  const layouts = desktopLayouts ?? storeLayouts;
   const openWidgetSettings = useAppStore((s) => s.openWidgetSettings);
   const removeWidget = useAppStore((s) => s.removeWidget);
   const patchWidgetConfig = useAppStore((s) => s.patchWidgetConfig);
@@ -108,7 +114,7 @@ export function WidgetWrapper({
     [widget.type, widget.config],
   );
   const currentGridSize = useMemo(() => {
-    const activeLayout = isMobile ? layouts.xs : layouts.lg;
+    const activeLayout = layouts ? (isMobile ? layouts.xs : layouts.lg) : [];
     const entry = activeLayout.find((item) => item.i === widget.id);
     if (entry) {
       return { w: entry.w, h: entry.h };
@@ -116,7 +122,7 @@ export function WidgetWrapper({
     return isMobile
       ? definition?.mobileSize ?? { w: Math.min(definition?.defaultSize.w ?? 1, 4), h: definition?.defaultSize.h ?? 1 }
       : definition?.defaultSize ?? { w: 1, h: 1 };
-  }, [isMobile, layouts.lg, layouts.xs, widget.id, definition]);
+  }, [isMobile, layouts, widget.id, definition]);
 
   const groupList = useMemo(() => Object.values(groups), [groups]);
   const availableTargetGroups = useMemo(
@@ -457,4 +463,4 @@ export function WidgetWrapper({
       <div className="relative min-h-0 flex-1">{renderWidgetBody()}</div>
     </section>
   );
-}
+});

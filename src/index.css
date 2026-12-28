@@ -42,7 +42,7 @@
     font-family: 'Inter Variable', Inter, system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
     background-color: #0f172a;
     color: hsl(var(--foreground));
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 }
 
@@ -235,7 +235,7 @@ body,
 html,
 body {
   min-height: 100dvh;
-  overscroll-behavior-y: none;
+  overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
 }

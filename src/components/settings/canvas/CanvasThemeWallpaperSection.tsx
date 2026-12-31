@@ -1,8 +1,11 @@
-import { Check, Download, Sparkles, Upload } from 'lucide-react';
+import { Check, Download, Sparkles, Trash2, Upload } from 'lucide-react';
 import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { GRADIENT_PRESETS } from '@/components/layout/WallpaperLayer';
-import { Button } from '@/components/ui/button';
+import {
+  GRADIENT_PRESETS,
+  preloadWallpaperCandidates,
+  useDailyWallpaper,
+} from '@/components/layout/WallpaperLayer';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
@@ -10,7 +13,6 @@ import { Switch } from '@/components/ui/switch';
 import { useI18n } from '@/core/i18n';
 import {
   deleteWallpaperBlob,
-  getDailyWallpaperCache,
   loadWallpaperBlob,
   saveWallpaperBlob,
 } from '@/core/storage/storageAdapter';
@@ -49,17 +51,27 @@ const GLASS_PREVIEW_STYLES: Record<
 };
 
 export function CanvasThemeWallpaperSection() {
-  const { t, intlLocale } = useI18n();
+  const { t } = useI18n();
   const theme = useAppStore((s) => s.theme);
   const wallpaper = useAppStore((s) => s.wallpaper);
   const updateTheme = useAppStore((s) => s.updateTheme);
   const updateWallpaper = useAppStore((s) => s.updateWallpaper);
+  const cycleDailyWallpaper = useAppStore((s) => s.cycleDailyWallpaper);
 
   const [isUploading, setIsUploading] = useState(false);
   const [localObjectUrl, setLocalObjectUrl] = useState<string | null>(null);
   const [localBlob, setLocalBlob] = useState<Blob | null>(null);
-  const [dailyPreviewUrl, setDailyPreviewUrl] = useState<string | null>(null);
+  const [previewBaseUrl, setPreviewBaseUrl] = useState<string | null>(null);
+  const [previewIncoming, setPreviewIncoming] = useState<{ id: number; src: string } | null>(null);
+  const [previewIncomingVisible, setPreviewIncomingVisible] = useState(false);
+  const previewSlideIdRef = useRef(1);
+  const previewActiveSrcRef = useRef<string | null>(null);
   const wallpaperInputRef = useRef<HTMLInputElement>(null);
+
+  const { data: dailyData } = useDailyWallpaper(
+    wallpaper.mode === 'daily',
+    wallpaper.dailyIndex ?? 0,
+  );
 
   useEffect(() => {
     let active = true;
@@ -93,28 +105,68 @@ export function CanvasThemeWallpaperSection() {
     };
   }, [wallpaper.mode, wallpaper.localBlobKey]);
 
+  const previewCandidates: string[] =
+    wallpaper.mode === 'url' && isSafeHttpUrl(wallpaper.remoteUrl)
+      ? [wallpaper.remoteUrl]
+      : wallpaper.mode === 'local' && localObjectUrl
+        ? [localObjectUrl]
+        : wallpaper.mode === 'daily' && dailyData?.imageUrl
+          ? dailyData.fallbackUrl
+            ? [dailyData.imageUrl, dailyData.fallbackUrl]
+            : [dailyData.imageUrl]
+          : [];
+  const previewCandidateKey = previewCandidates.join('\n');
+
   useEffect(() => {
-    let active = true;
-    const loadDailyCache = async () => {
-      if (wallpaper.mode !== 'daily') {
-        setDailyPreviewUrl(null);
-        return;
-      }
-      const dateKey = getDateKey();
-      const cached = await getDailyWallpaperCache(`${dateKey}-${intlLocale}`);
-      if (!active) return;
-      if (cached && isSafeHttpUrl(cached.imageUrl)) {
-        setDailyPreviewUrl(cached.imageUrl);
-      } else {
-        setDailyPreviewUrl(null);
-      }
+    if (wallpaper.mode === 'gradient' || wallpaper.mode === 'solid') {
+      previewActiveSrcRef.current = null;
+      setPreviewIncoming(null);
+      setPreviewIncomingVisible(false);
+      setPreviewBaseUrl(null);
+      return;
+    }
+
+    const candidates = previewCandidateKey ? previewCandidateKey.split('\n') : [];
+    if (candidates.length === 0) return;
+    if (previewActiveSrcRef.current && candidates.includes(previewActiveSrcRef.current)) {
+      return;
+    }
+
+    let cancelled = false;
+    const loadPreview = async () => {
+      const loaded = await preloadWallpaperCandidates(candidates);
+      if (cancelled || !loaded || previewActiveSrcRef.current === loaded) return;
+      previewActiveSrcRef.current = loaded;
+      setPreviewIncomingVisible(false);
+      setPreviewIncoming({ id: previewSlideIdRef.current++, src: loaded });
     };
 
-    void loadDailyCache();
+    void loadPreview();
     return () => {
-      active = false;
+      cancelled = true;
     };
-  }, [wallpaper.mode, intlLocale]);
+  }, [wallpaper.mode, previewCandidateKey]);
+
+  useEffect(() => {
+    if (!previewIncoming) return;
+    let raf1 = 0;
+    let raf2 = 0;
+    raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        setPreviewIncomingVisible(true);
+      });
+    });
+    const timer = window.setTimeout(() => {
+      setPreviewBaseUrl(previewIncoming.src);
+      setPreviewIncoming(null);
+      setPreviewIncomingVisible(false);
+    }, 560);
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
+      window.clearTimeout(timer);
+    };
+  }, [previewIncoming]);
 
   const handleLocalWallpaperUpload = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -160,15 +212,6 @@ export function CanvasThemeWallpaperSection() {
 
   const fallbackGradient =
     GRADIENT_PRESETS[wallpaper.presetGradient]?.style ?? GRADIENT_PRESETS['cyber-abyss'].style;
-
-  let previewImageUrl: string | null = null;
-  if (wallpaper.mode === 'url' && isSafeHttpUrl(wallpaper.remoteUrl)) {
-    previewImageUrl = wallpaper.remoteUrl;
-  } else if (wallpaper.mode === 'local' && localObjectUrl) {
-    previewImageUrl = localObjectUrl;
-  } else if (wallpaper.mode === 'daily' && dailyPreviewUrl) {
-    previewImageUrl = dailyPreviewUrl;
-  }
 
   return (
     <div className="space-y-4">
@@ -303,12 +346,25 @@ export function CanvasThemeWallpaperSection() {
               background: wallpaper.mode === 'solid' ? wallpaper.solidColor : fallbackGradient,
             }}
           />
-          {previewImageUrl ? (
+          {previewBaseUrl ? (
             <img
-              src={previewImageUrl}
+              src={previewBaseUrl}
               alt=""
-              className="absolute inset-0 h-full w-full object-cover"
+              className="wallpaper-crossfade-layer absolute inset-0 h-full w-full object-cover"
               style={{
+                filter: wallpaper.blur > 0 ? `blur(${Math.min(18, wallpaper.blur)}px)` : undefined,
+                transform: wallpaper.blur > 0 ? 'scale(1.06)' : undefined,
+              }}
+            />
+          ) : null}
+          {previewIncoming ? (
+            <img
+              key={previewIncoming.id}
+              src={previewIncoming.src}
+              alt=""
+              className="wallpaper-crossfade-layer absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ease-out"
+              style={{
+                opacity: previewIncomingVisible ? 1 : 0,
                 filter: wallpaper.blur > 0 ? `blur(${Math.min(18, wallpaper.blur)}px)` : undefined,
                 transform: wallpaper.blur > 0 ? 'scale(1.06)' : undefined,
               }}
@@ -326,29 +382,48 @@ export function CanvasThemeWallpaperSection() {
               type="button"
               disabled={isUploading}
               onClick={() => wallpaperInputRef.current?.click()}
-              className="flex h-8 items-center gap-1.5 rounded-full border border-white/25 bg-white/85 px-3.5 text-xs font-medium text-slate-900 shadow-lg backdrop-blur-md transition-all hover:bg-white disabled:opacity-60"
+              title={isUploading ? t.canvasSettings.uploading : t.canvasSettings.uploadWallpaper}
+              aria-label={
+                isUploading ? t.canvasSettings.uploading : t.canvasSettings.uploadWallpaper
+              }
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-white/85 text-slate-900 shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:bg-white disabled:opacity-60"
             >
-              <Upload className="h-3.5 w-3.5" />
-              <span>{isUploading ? t.canvasSettings.uploading : t.canvasSettings.uploadWallpaper}</span>
+              <Upload className="h-4 w-4" />
             </button>
 
             {wallpaper.mode === 'local' && localObjectUrl ? (
-              <button
-                type="button"
-                onClick={handleDownloadLocalWallpaper}
-                className="flex h-8 items-center gap-1.5 rounded-full border border-white/25 bg-white/85 px-3.5 text-xs font-medium text-slate-900 shadow-lg backdrop-blur-md transition-all hover:bg-white"
-              >
-                <Download className="h-3.5 w-3.5" />
-                <span>{t.canvasSettings.downloadWallpaper}</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={handleDownloadLocalWallpaper}
+                  title={t.canvasSettings.downloadWallpaper}
+                  aria-label={t.canvasSettings.downloadWallpaper}
+                  className="flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-white/85 text-slate-900 shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:bg-white"
+                >
+                  <Download className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleClearLocalWallpaper}
+                  title={t.canvasSettings.clearLocal}
+                  aria-label={t.canvasSettings.clearLocal}
+                  className="flex h-9 w-9 items-center justify-center rounded-full border border-rose-300/40 bg-rose-500/80 text-white shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:bg-rose-500"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </>
             ) : (
               <button
                 type="button"
-                onClick={() => updateWallpaper({ mode: 'daily' })}
-                className="flex h-8 items-center gap-1.5 rounded-full border border-white/25 bg-white/85 px-3.5 text-xs font-medium text-slate-900 shadow-lg backdrop-blur-md transition-all hover:bg-white"
+                onClick={() => {
+                  cycleDailyWallpaper(1);
+                  toast.success(t.contextMenu.switchedDailyWallpaper);
+                }}
+                title={t.contextMenu.nextDailyWallpaper}
+                aria-label={t.contextMenu.nextDailyWallpaper}
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-white/85 text-slate-900 shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:bg-white"
               >
-                <Sparkles className="h-3.5 w-3.5" />
-                <span>{t.canvasSettings.useDailyWallpaper}</span>
+                <Sparkles className="h-4 w-4" />
               </button>
             )}
           </div>
@@ -356,13 +431,20 @@ export function CanvasThemeWallpaperSection() {
 
         <div className="space-y-2">
           <Label>{t.canvasSettings.wallpaperSourceLabel}</Label>
-          <div className="grid grid-cols-5 gap-1.5">
+          <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5">
             {(['gradient', 'solid', 'url', 'local', 'daily'] as WallpaperMode[]).map((mode) => {
               const active = wallpaper.mode === mode;
+              const modeHint =
+                mode === 'local'
+                  ? t.canvasSettings.localHint
+                  : mode === 'daily'
+                    ? t.canvasSettings.dailyHint
+                    : undefined;
               return (
                 <button
                   key={mode}
                   type="button"
+                  title={modeHint}
                   onClick={() => updateWallpaper({ mode })}
                   className={cn(
                     'rounded-lg border px-1.5 py-1.5 text-[11px] font-medium transition-colors',
@@ -442,23 +524,6 @@ export function CanvasThemeWallpaperSection() {
               onChange={(e) => updateWallpaper({ remoteUrl: e.target.value })}
               placeholder={t.canvasSettings.remoteUrlPlaceholder}
             />
-          </div>
-        ) : null}
-
-        {wallpaper.mode === 'local' ? (
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5">
-            <p className="text-[11px] leading-relaxed text-slate-300">{t.canvasSettings.localHint}</p>
-            {wallpaper.localBlobKey ? (
-              <Button size="sm" variant="outline" onClick={handleClearLocalWallpaper} className="shrink-0">
-                {t.canvasSettings.clearLocal}
-              </Button>
-            ) : null}
-          </div>
-        ) : null}
-
-        {wallpaper.mode === 'daily' ? (
-          <div className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-[11px] leading-relaxed text-slate-300">
-            {t.canvasSettings.dailyHint}
           </div>
         ) : null}
 

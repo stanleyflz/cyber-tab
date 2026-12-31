@@ -15,6 +15,8 @@ export const ClockThemePresetSchema = z.enum([
   'minimal-glass',
   'flip-matrix',
   'terminal-hud',
+  'analog-dial',
+  'bold-digital',
 ]);
 export type ClockThemePreset = z.infer<typeof ClockThemePresetSchema>;
 
@@ -23,6 +25,8 @@ export const CLOCK_THEME_META: Record<ClockThemePreset, { label: string; desc: s
   'minimal-glass': { label: '极简悬浮', desc: '纯净无干扰排版，适合全透明悬浮' },
   'flip-matrix': { label: '翻页矩阵', desc: '拟物分体翻页卡片，机械科技质感' },
   'terminal-hud': { label: '终端 HUD', desc: '命令行提示符风格 + 字符进度条' },
+  'analog-dial': { label: '模拟表盘', desc: '经典时分表针与可选秒针' },
+  'bold-digital': { label: '醒目数字', desc: '高对比大字号数字时钟' },
 };
 
 export const ClockConfigSchema = z.object({

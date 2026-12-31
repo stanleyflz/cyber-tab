@@ -15,6 +15,7 @@
 - **零侵入组件插件规范（`WIDGET_API_VERSION = 1`）**：支持 `card`（卡片）与 `frameless`（无外框）异构形态，`src/widgets/*/index.ts` 自动发现、契约校验、配置逐字段容错修复与单组件崩溃隔离。
 - **本地数据完全可控**：支持 YAML / JSON 双向导入导出与 Zod 校验，可选内联本地壁纸（基于 IndexedDB 大文件存储）。
 - **严格中英文双语**：内置完整中英文词典，并通过自动化测试强制校验键一致性与零混杂。
+- **平台级手机浏览器适配**：`< 640px` 自动切换为 4 列 `xs` 移动网格，导航栏自动下沉为底部 Dock 并内置一键操作菜单，支持左右滑动切换桌面、触控拖拽排序（`TouchSensor`）以及 `100dvh` + 刘海/底部安全区适配。
 
 ### 内置组件
 
@@ -23,7 +24,10 @@
 | `clock` | `card` | 数字时钟，支持极简悬浮、精致遥测、翻页矩阵与终端风格，兼容多时区与独立透明度 |
 | `search` | `card` | 多引擎搜索，支持柔和胶囊、玻璃边框与命令行风格，含快捷切换与最近记录 |
 | `icon-grid` | `frameless` | 启动台式可拖动图标栏，自动抓取网站图标并支持彩色首字回退 |
-| `shortcut` | `frameless` | 独立无外框网页图标，支持自定义颜色、形状尺寸与右键快捷编辑 |
+| `icon-folder` | `frameless` | 类 iPad 叠放图标集合，支持 `1×1` 预览、多尺寸展开平铺与一键释放到桌面 |
+| `shortcut` | `frameless` | 独立无外框网页图标，支持自定义文字与配色、自动抓取图标及右键快捷编辑 |
+| `calendar` | `card` | 自适应月历网格与今日日历牌 |
+| `weather` | `card` | 基于 Open-Meteo 的实时天气与多日预报，支持全球城市检索 |
 | `news` | `card` | 科技资讯流，支持清晰列表、高密速览与卡片杂志排版及定时缓存 |
 
 ---
@@ -90,6 +94,7 @@ export const pomodoroWidgetDefinition = defineWidget({
   icon: Timer,
   surface: 'card', // 或 'frameless'
   defaultSize: { w: 4, h: 2 },
+  mobileSize: { w: 4, h: 2 },
   minSize: { w: 2, h: 2 },
   configSchema: PomodoroSchema,
   defaultConfig: { minutes: 25 },

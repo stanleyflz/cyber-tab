@@ -29,17 +29,23 @@ src/
 │   └── __tests__/core.test.ts       # Core infrastructure, i18n parity & SDK tests
 ├── components/
 │   ├── layout/                      # WallpaperLayer, GridCanvas, WidgetWrapper, GroupContainer, sidebar/
+│   ├── shared/                      # Platform-shared SiteLogo renderer with LRU icon cache
 │   ├── settings/
-│   │   ├── WidgetLibraryModal.tsx   # Auto-populated from widgetRegistry
+│   │   ├── WidgetLibraryModal.tsx   # Auto-populated 3-tab library (widgets / quick-sites / custom-icon)
+│   │   ├── library/                 # CustomIconPane & QUICK_SITES_CATALOG
 │   │   ├── canvas/                  # Global settings drawer (2-column frosted-glass layout)
 │   │   └── widget/                  # Per-widget settings modal (separated from canvas settings)
 │   └── ui/                          # Radix UI primitives (shadcn/ui style)
+├── lib/                             # logoResolver, viewport, theme/glass surface utilities
 └── widgets/                         # 【Zero-Touch Auto-Discovered Plugin Hub】
     ├── index.ts                     # Auto-imports & validates ./<id>/index.ts
     ├── clock/
     ├── search/
     ├── icon-grid/
+    ├── icon-folder/
     ├── shortcut/
+    ├── calendar/
+    ├── weather/
     └── news/
 ```
 
@@ -86,13 +92,16 @@ Any plugin conforming to the SDK contract can be dropped into `src/widgets/<keba
 | `category` | One of `'time' \| 'search' \| 'navigation' \| 'feed' \| 'productivity' \| 'system'` |
 | `icon` | Valid React/Lucide icon component |
 | `defaultSize` | `{ w, h }` integers `>= 1` |
+| `mobileSize` | Optional `{ w, h }` default size on the 4-column mobile (`xs`) grid (`1 <= w <= 4`, `h >= 1`) |
 | `minSize` / `maxSize` | Optional integers `>= 1` with `minSize <= defaultSize <= maxSize` |
 | `surface` | `'card'` (default, platform draws frosted glass box) or `'frameless'` (renders directly on wallpaper, e.g. icons/dock) |
+| `editChrome` | Optional `'header'` or `'minimal'` (defaults to `'minimal'` for `frameless` — no dashed box, just click-to-edit + corner `×`) |
+| `resizable` | Optional boolean (defaults to `true`; set `false` for preset-sized tiles/icons to hide corner resize handle) |
 | `supportsCardAppearance` | Defaults to `surface !== 'frameless'` |
 | `defaultAppearance` | Optional partial per-widget default opacity/blur/border overrides |
 | `configSchema` | Zod schema validating `TConfig` |
 | `defaultConfig` | **Must pass `configSchema.safeParse(defaultConfig)`** |
-| `Component` | Receives `{ id, config, accentColor, glassMode, locale, editMode, embedded, updateConfig }` |
+| `Component` | Receives `{ id, config, accentColor, glassMode, locale, viewport, isMobile, isTouch, gridSize, editMode, embedded, updateConfig, resizeWidget }` |
 | `ConfigPanel` | Optional settings UI receiving `{ config, locale, onChange }` |
 
 ### 3.2 Minimal Zero-Touch Plugin Template
@@ -149,6 +158,17 @@ No other files need to be modified.
 - **DON'T** force identical box styling across heterogeneous widgets — pick `surface: 'frameless'` when a widget should float directly on the wallpaper.
 - **DON'T** use `eval`, `new Function`, inline scripts, or `.then()` Promise chains.
 
+### 3.4 Mobile & Responsive Rules (Mandatory for Built-in & External Widgets)
+
+Every built-in and community widget MUST work cleanly in mobile browsers (`< 640px`, 4-column `xs` grid):
+
+- **Declare `mobileSize`**: Set `mobileSize: { w, h }` with `1 <= w <= 4` (e.g. `{ w: 1, h: 1 }` for icons/folders, `{ w: 4, h: 2 }` for bars/docks).
+- **Fluid & overflow-safe layout**: Use `w-full`, `min-w-0`, responsive typography (`sm:` / `md:` steps), and avoid hard-coded pixel widths larger than `280px`.
+- **Touch-accessible controls**: Never hide critical actions solely behind mouse `:hover` or right-click; ensure tapping or Edit Mode (`editMode` click-to-open settings + corner `×`) exposes them cleanly.
+- **Drag & drop sensors**: When using `@dnd-kit`, pair `PointerSensor` with `TouchSensor({ activationConstraint: { delay: 220, tolerance: 6 } })` so vertical scrolling stays smooth.
+- **Respect injected viewport props**: Use `viewport` (`'mobile' | 'tablet' | 'desktop'`), `isMobile`, `isTouch`, and `gridSize` directly instead of duplicating `window.matchMedia` listeners inside widgets.
+- **Dynamic viewport & safe areas**: Full-height modals/sheets must use `100dvh` (not `100vh`) and respect `env(safe-area-inset-*)` (`.pb-safe`, `.pt-safe`).
+
 ---
 
 ## 4. Platform Rules & Conventions
@@ -170,7 +190,27 @@ No other files need to be modified.
 - Separate **Canvas Settings** (`src/components/settings/canvas/`) from **Widget Settings** (`src/components/settings/widget/`).
 - No bottom-right floating toolbar; global actions live in `CanvasContextMenu.tsx` (right-click) and the dual-column `CanvasSettingsDrawer.tsx`.
 
+### Animation Performance & Cache Budgets
+- **GPU-composited animations only**: Prefer `transform` and `opacity` transitions. Never use `transition-all` on full-viewport layers, `backdrop-filter` glass containers, or high-frequency updating elements (e.g., per-second progress bars must use `transform: scaleX(...)`, not `width`).
+- **No Backdrop Root traps**: Never animate `opacity < 1` (or `will-change: opacity` / `isolation: isolate`) on an ancestor of `backdrop-filter` glass widgets, or Chromium/WebKit will clip backdrop blur until the animation ends.
+- **Reduced motion**: Wrap Framer Motion trees with `<MotionConfig reducedMotion="user">` and provide `@media (prefers-reduced-motion: reduce)` fallbacks for CSS transitions/keyframes.
+- **Bounded caches & object URLs**:
+  - Every module-level `Map`/`Set` cache (e.g., `SiteLogo` resolved icon cache) MUST enforce an explicit upper bound with LRU/FIFO eviction (`<= 256` entries).
+  - IndexedDB metadata caches (e.g., Bing daily wallpaper cache) MUST prune stale entries on write (`<= 24` records).
+  - Local wallpaper blobs MUST enforce a size cap (`<= 12 MB`) and prune orphaned `wallpaper-blob:*` keys on replacement.
+  - Every `URL.createObjectURL(...)` call MUST be paired with `URL.revokeObjectURL(...)` once no active or transitioning element references it.
+
 ### Zustand Persistence & Schema Migration
 - Always bump `CURRENT_SCHEMA_VERSION` in `src/types/schema.ts` when adding or changing persisted fields.
 - Keep the custom `merge` handler in `src/core/store/useAppStore.ts` calling `migratePersistedState()` so legacy browser storage never crashes on upgrade.
 - Never call `structuredClone()` on Immer draft proxies inside store reducers; use plain cloning helpers (`clonePlain`).
+
+---
+
+## 5. Agent Engineering Artifacts & Workflow
+
+Starting with `CT-011`, all AI agents contributing features, bugfixes, or refactors maintain standardized engineering documentation under [`docs/agent/`](./docs/agent/README.md):
+
+- **[`docs/agent/README.md`](./docs/agent/README.md)** — deliverable standards, mandatory verification gate (`tsc --noEmit` + `vitest run` + `vite build` + zero `.then(` check), and branch discipline (`dev` vs `main`).
+- **[`docs/agent/TASK_LOG.md`](./docs/agent/TASK_LOG.md)** — chronological execution ledger (Task ID, Date, Branch/Commit, Scope, Key Files, Verification, Status). Append an entry after **every** completed feature, bugfix, or refactor task.
+- **[`docs/agent/ARCHITECTURE.md`](./docs/agent/ARCHITECTURE.md)** — concise Architecture Decision Records (ADRs). Update whenever platform boundaries, grid geometry, Widget SDK contracts, or persisted schemas change.

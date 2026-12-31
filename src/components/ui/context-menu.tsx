@@ -1,6 +1,7 @@
 import * as ContextMenuPrimitive from '@radix-ui/react-context-menu';
 import * as React from 'react';
-import { cn } from '@/lib/utils';
+import { useAppStore } from '@/core/store/useAppStore';
+import { cn, getModalGlassSurface } from '@/lib/utils';
 
 export const ContextMenu = ContextMenuPrimitive.Root;
 export const ContextMenuTrigger = ContextMenuPrimitive.Trigger;
@@ -8,18 +9,33 @@ export const ContextMenuTrigger = ContextMenuPrimitive.Trigger;
 export const ContextMenuContent = React.forwardRef<
   React.ElementRef<typeof ContextMenuPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof ContextMenuPrimitive.Content>
->(({ className, ...props }, ref) => (
-  <ContextMenuPrimitive.Portal>
-    <ContextMenuPrimitive.Content
-      ref={ref}
-      className={cn(
-        'z-[80] min-w-[10rem] overflow-hidden rounded-xl border border-white/15 bg-slate-900/90 p-1 text-slate-100 shadow-2xl backdrop-blur-xl data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',
-        className,
-      )}
-      {...props}
-    />
-  </ContextMenuPrimitive.Portal>
-));
+>(({ className, style, ...props }, ref) => {
+  const theme = useAppStore((s) => s.theme);
+  const surface = getModalGlassSurface(theme.glassMode, theme.cardOpacity, theme.glassBlur);
+
+  return (
+    <ContextMenuPrimitive.Portal>
+      <ContextMenuPrimitive.Content
+        ref={ref}
+        data-theme-surface={theme.glassMode}
+        style={{
+          backgroundColor: surface.backgroundColor,
+          backdropFilter: surface.backdropFilter,
+          WebkitBackdropFilter: surface.WebkitBackdropFilter,
+          borderColor: surface.borderColor,
+          boxShadow: surface.boxShadow,
+          ...style,
+        }}
+        className={cn(
+          'z-[80] min-w-[10rem] overflow-hidden rounded-xl border p-1 shadow-2xl data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',
+          surface.isLight ? 'text-slate-900' : 'text-slate-100',
+          className,
+        )}
+        {...props}
+      />
+    </ContextMenuPrimitive.Portal>
+  );
+});
 ContextMenuContent.displayName = ContextMenuPrimitive.Content.displayName;
 
 export const ContextMenuItem = React.forwardRef<

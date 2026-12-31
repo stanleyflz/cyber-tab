@@ -1,7 +1,8 @@
 import * as SelectPrimitive from '@radix-ui/react-select';
 import { Check, ChevronDown } from 'lucide-react';
 import * as React from 'react';
-import { cn } from '@/lib/utils';
+import { useAppStore } from '@/core/store/useAppStore';
+import { cn, getModalGlassSurface } from '@/lib/utils';
 
 export const Select = SelectPrimitive.Root;
 export const SelectValue = SelectPrimitive.Value;
@@ -29,30 +30,45 @@ SelectTrigger.displayName = SelectPrimitive.Trigger.displayName;
 export const SelectContent = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content>
->(({ className, children, position = 'popper', ...props }, ref) => (
-  <SelectPrimitive.Portal>
-    <SelectPrimitive.Content
-      ref={ref}
-      position={position}
-      className={cn(
-        'relative z-[70] max-h-72 min-w-[8rem] overflow-hidden rounded-lg border border-white/15 bg-slate-950/95 text-slate-100 shadow-2xl backdrop-blur-xl',
-        position === 'popper' &&
-          'data-[side=bottom]:translate-y-1 data-[side=top]:-translate-y-1',
-        className,
-      )}
-      {...props}
-    >
-      <SelectPrimitive.Viewport
+>(({ className, children, position = 'popper', style, ...props }, ref) => {
+  const theme = useAppStore((s) => s.theme);
+  const surface = getModalGlassSurface(theme.glassMode, theme.cardOpacity, theme.glassBlur);
+
+  return (
+    <SelectPrimitive.Portal>
+      <SelectPrimitive.Content
+        ref={ref}
+        position={position}
+        data-theme-surface={theme.glassMode}
+        style={{
+          backgroundColor: surface.backgroundColor,
+          backdropFilter: surface.backdropFilter,
+          WebkitBackdropFilter: surface.WebkitBackdropFilter,
+          borderColor: surface.borderColor,
+          boxShadow: surface.boxShadow,
+          ...style,
+        }}
         className={cn(
-          'p-1',
-          position === 'popper' && 'w-full min-w-[var(--radix-select-trigger-width)]',
+          'relative z-[70] max-h-72 min-w-[8rem] overflow-hidden rounded-lg border shadow-2xl',
+          surface.isLight ? 'text-slate-900' : 'text-slate-100',
+          position === 'popper' &&
+            'data-[side=bottom]:translate-y-1 data-[side=top]:-translate-y-1',
+          className,
         )}
+        {...props}
       >
-        {children}
-      </SelectPrimitive.Viewport>
-    </SelectPrimitive.Content>
-  </SelectPrimitive.Portal>
-));
+        <SelectPrimitive.Viewport
+          className={cn(
+            'p-1',
+            position === 'popper' && 'w-full min-w-[var(--radix-select-trigger-width)]',
+          )}
+        >
+          {children}
+        </SelectPrimitive.Viewport>
+      </SelectPrimitive.Content>
+    </SelectPrimitive.Portal>
+  );
+});
 SelectContent.displayName = SelectPrimitive.Content.displayName;
 
 export const SelectItem = React.forwardRef<

@@ -22,7 +22,7 @@ export function ClockSettings({ config, onChange }: WidgetConfigPanelProps<Clock
       <div className="space-y-2">
         <Label>{t.clock.themeLabel}</Label>
         <div className="grid grid-cols-2 gap-2">
-          {(['minimal-glass', 'cyber-neon', 'flip-matrix', 'terminal-hud'] as ClockThemePreset[]).map(
+          {(['minimal-glass', 'cyber-neon', 'flip-matrix', 'terminal-hud', 'analog-dial', 'bold-digital'] as ClockThemePreset[]).map(
             (presetKey) => {
               const meta = t.clock.themes[presetKey];
               const active = config.themePreset === presetKey;

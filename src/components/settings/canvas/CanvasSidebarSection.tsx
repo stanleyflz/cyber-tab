@@ -11,15 +11,17 @@ import { Switch } from '@/components/ui/switch';
 import { useI18n } from '@/core/i18n';
 import { useAppStore } from '@/core/store/useAppStore';
 import { cn } from '@/lib/utils';
-import type { SidebarPosition } from '@/types/schema';
+import type { DesktopSwitchEffect, SidebarPosition } from '@/types/schema';
 
 export function CanvasSidebarSection() {
   const { t } = useI18n();
   const vp = useViewportSize();
   const theme = useAppStore((s) => s.theme);
+  const updateTheme = useAppStore((s) => s.updateTheme);
   const updateSidebar = useAppStore((s) => s.updateSidebar);
 
   const sidebar = resolveSidebarConfig(theme.sidebar);
+  const switchEffect: DesktopSwitchEffect = theme.desktopSwitchEffect ?? 'slide';
   const isHorizontal = sidebar.position === 'top' || sidebar.position === 'bottom';
   const maxPx = getMaxSidebarPx(sidebar.position, vp.width, vp.height);
   const currentPx = clampSidebarSize(sidebar.widthPx, sidebar.position, vp.width, vp.height);
@@ -64,7 +66,10 @@ export function CanvasSidebarSection() {
       </section>
 
       <section className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.045] p-4">
-        <div className="flex items-center justify-between text-xs">
+        <div
+          title={t.canvasSettings.sidebarWidthHint}
+          className="flex items-center justify-between text-xs"
+        >
           <Label>
             {isHorizontal
               ? t.canvasSettings.sidebarSizeHeightLabel
@@ -81,14 +86,35 @@ export function CanvasSidebarSection() {
           onValueChange={([value]) => updateSidebar({ widthPx: value })}
         />
 
-        <div className="flex items-center justify-between text-[11px] text-slate-400">
-          <span>
-            {t.canvasSettings.sidebarSizeBoundsPrefix}: {MIN_SIDEBAR_PX}px – {maxPx}px
-          </span>
+        <div className="text-[11px] text-slate-400">
+          {MIN_SIDEBAR_PX}px – {maxPx}px
         </div>
+      </section>
 
-        <p className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-[11px] leading-relaxed text-slate-300">
-          {t.canvasSettings.sidebarWidthHint}
+      <section className="space-y-2.5 rounded-2xl border border-white/10 bg-white/[0.045] p-4">
+        <Label>{t.canvasSettings.desktopSwitchEffectLabel}</Label>
+        <div className="grid grid-cols-3 gap-2">
+          {(['slide', 'glide', 'none'] as DesktopSwitchEffect[]).map((effect) => {
+            const active = switchEffect === effect;
+            return (
+              <button
+                key={effect}
+                type="button"
+                onClick={() => updateTheme({ desktopSwitchEffect: effect })}
+                className={cn(
+                  'rounded-xl border px-2 py-2 text-xs font-medium transition-colors',
+                  active
+                    ? 'border-sky-300/60 bg-sky-400/20 text-white'
+                    : 'border-white/10 bg-white/[0.04] text-slate-300 hover:border-white/25 hover:text-white',
+                )}
+              >
+                {t.canvasSettings.desktopSwitchEffects[effect]}
+              </button>
+            );
+          })}
+        </div>
+        <p className="text-[11px] leading-relaxed text-slate-400">
+          {t.canvasSettings.desktopSwitchEffectHint}
         </p>
       </section>
     </div>

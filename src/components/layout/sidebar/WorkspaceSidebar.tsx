@@ -2,7 +2,10 @@ import {
   closestCenter,
   DndContext,
   type DragEndEvent,
+  DragOverlay,
+  type DragStartEvent,
   PointerSensor,
+  TouchSensor,
   useSensor,
   useSensors,
 } from '@dnd-kit/core';
@@ -15,17 +18,27 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import {
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  EyeOff,
+  FolderPlus,
+  Image as ImageIcon,
+  Languages,
+  LayoutGrid,
+  MoreHorizontal,
   Pencil,
   Plus,
+  Settings,
   Trash2,
 } from 'lucide-react';
 import {
   type PointerEvent as ReactPointerEvent,
   type WheelEvent,
+  useEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -37,9 +50,18 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from '@/components/ui/context-menu';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { useI18n } from '@/core/i18n';
 import { useAppStore } from '@/core/store/useAppStore';
+import { isLayoutProbeEnabled, probeElementStability } from '@/lib/debug/layoutProbe';
 import { cn, getGlassSurfaceStyle } from '@/lib/utils';
+import { useViewport } from '@/lib/viewport';
 import type { DesktopIconName, DesktopSpace, SidebarPosition } from '@/types/schema';
 import { DesktopGroupEditorPopover } from './DesktopGroupEditorPopover';
 import { DESKTOP_ICONS } from './desktopIcons';
@@ -47,7 +69,6 @@ import {
   clampSidebarSize,
   getPopoverSide,
   resolveSidebarConfig,
-  useViewportSize,
 } from './sidebarMetrics';
 
 interface SortableSidebarItemProps {
@@ -100,13 +121,13 @@ function SortableSidebarItem({
         <div
           ref={setNodeRef}
           style={{
-            transform: CSS.Transform.toString(transform),
-            transition,
+            transform: isDragging ? undefined : CSS.Translate.toString(transform),
+            transition: isDragging ? undefined : transition,
           }}
           className={cn(
             'relative shrink-0',
             isHorizontal ? 'h-full' : 'w-full',
-            isDragging && 'z-40 opacity-60',
+            isDragging && 'z-40 opacity-30',
           )}
         >
           <button
@@ -116,7 +137,8 @@ function SortableSidebarItem({
             {...listeners}
             title={label}
             className={cn(
-              'relative flex items-center justify-center text-center transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/40',
+              'relative flex items-center justify-center text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/40',
+              !isDragging && 'transition-colors duration-150',
               isHorizontal
                 ? cn('h-full px-3.5', isCompactIconOnly ? 'flex-row gap-1.5' : 'flex-col gap-1')
                 : isWideVertical
@@ -131,13 +153,15 @@ function SortableSidebarItem({
                   : 'text-slate-300/85 hover:bg-white/[0.08] hover:text-white',
             )}
           >
-            {active ? (
-              <span
-                aria-hidden="true"
-                className={cn('absolute bg-sky-400', indicatorClass)}
-              />
-            ) : null}
-            <Icon className="h-[19px] w-[19px] shrink-0" strokeWidth={active ? 2 : 1.7} />
+            <span
+              aria-hidden="true"
+              className={cn(
+                'pointer-events-none absolute bg-sky-400 transition-opacity duration-150',
+                indicatorClass,
+                active ? 'opacity-100' : 'opacity-0',
+              )}
+            />
+            <Icon className="h-[19px] w-[19px] shrink-0" strokeWidth={active ? 2 : 1.75} />
             {!isCompactIconOnly || isHorizontal ? (
               <span
                 className={cn(
@@ -172,8 +196,10 @@ function SortableSidebarItem({
 }
 
 export function WorkspaceSidebar() {
-  const { t } = useI18n();
-  const vp = useViewportSize();
+  const { locale, setLocale, t } = useI18n();
+  const vp = useViewport();
+  const isMobile = vp.isMobile;
+  const hydrated = useAppStore((s) => s.hydrated);
   const desktops = useAppStore((s) => s.desktops);
   const activeDesktopId = useAppStore((s) => s.activeDesktopId);
   const cleanScreen = useAppStore((s) => s.cleanScreen);
@@ -188,22 +214,47 @@ export function WorkspaceSidebar() {
   const reorderDesktops = useAppStore((s) => s.reorderDesktops);
   const toggleSidebarExpanded = useAppStore((s) => s.toggleSidebarExpanded);
   const updateSidebar = useAppStore((s) => s.updateSidebar);
+  const openWidgetLibrary = useAppStore((s) => s.openWidgetLibrary);
+  const addGroup = useAppStore((s) => s.addGroup);
+  const toggleEditMode = useAppStore((s) => s.toggleEditMode);
+  const setEditMode = useAppStore((s) => s.setEditMode);
+  const setCleanScreen = useAppStore((s) => s.setCleanScreen);
+  const setCanvasSettingsOpen = useAppStore((s) => s.setCanvasSettingsOpen);
+  const cycleDailyWallpaper = useAppStore((s) => s.cycleDailyWallpaper);
 
   const [addOpen, setAddOpen] = useState(false);
   const [editingDesktop, setEditingDesktop] = useState<DesktopSpace | null>(null);
   const [isResizing, setIsResizing] = useState(false);
+  const [draggingDesktopId, setDraggingDesktopId] = useState<string | null>(null);
   const lastWheelAtRef = useRef(0);
+  const asideRef = useRef<HTMLElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
+  useEffect(() => {
+    if (!isLayoutProbeEnabled() || !asideRef.current) return;
+    return probeElementStability(asideRef.current, `sidebar:${activeDesktopId}`, 900);
+  }, [activeDesktopId]);
+
+  const desktopIds = useMemo(() => desktops.map((d) => d.id), [desktops]);
+  const draggingDesktop = useMemo(
+    () => (draggingDesktopId ? desktops.find((d) => d.id === draggingDesktopId) ?? null : null),
+    [desktops, draggingDesktopId],
+  );
+
   const sidebar = resolveSidebarConfig(theme.sidebar);
-  const position: SidebarPosition = sidebar.position;
+  const position: SidebarPosition = isMobile ? 'bottom' : sidebar.position;
   const isHorizontal = position === 'top' || position === 'bottom';
-  const effectiveSize = clampSidebarSize(sidebar.widthPx, position, vp.width, vp.height);
+  const effectiveSize = isMobile
+    ? 58
+    : clampSidebarSize(sidebar.widthPx, position, vp.width, vp.height);
   const popoverSide = getPopoverSide(position);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: { distance: 6 },
+    }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 220, tolerance: 6 },
     }),
   );
 
@@ -221,7 +272,16 @@ export function WorkspaceSidebar() {
     return desk.name;
   };
 
+  const handleDragStart = (event: DragStartEvent) => {
+    setDraggingDesktopId(String(event.active.id));
+  };
+
+  const handleDragCancel = () => {
+    setDraggingDesktopId(null);
+  };
+
   const handleDragEnd = (event: DragEndEvent) => {
+    setDraggingDesktopId(null);
     const { active, over } = event;
     if (!over || active.id === over.id) return;
     const oldIndex = desktops.findIndex((d) => d.id === active.id);
@@ -260,9 +320,11 @@ export function WorkspaceSidebar() {
       }
     }
 
+    if (theme.swipeSwitchDesktop === false) return;
+
     const now = Date.now();
-    if (now - lastWheelAtRef.current < 320) return;
-    if (Math.abs(event.deltaY) < 12) return;
+    if (now - lastWheelAtRef.current < 500) return;
+    if (Math.abs(event.deltaY) < 24) return;
     lastWheelAtRef.current = now;
     stepDesktop(event.deltaY > 0 ? 1 : -1);
   };
@@ -314,7 +376,7 @@ export function WorkspaceSidebar() {
     toast.success(t.sidebar.deletedToast);
   };
 
-  if (cleanScreen) {
+  if (!hydrated || cleanScreen) {
     return null;
   }
 
@@ -341,6 +403,7 @@ export function WorkspaceSidebar() {
     return (
       <button
         type="button"
+        data-workspace-sidebar="true"
         onClick={toggleSidebarExpanded}
         onContextMenu={(e) => e.stopPropagation()}
         aria-label={t.sidebar.expand}
@@ -400,16 +463,21 @@ export function WorkspaceSidebar() {
 
   return (
     <aside
+      ref={asideRef}
+      data-workspace-sidebar="true"
       aria-label={t.sidebar.navLabel}
       onWheel={handleWheel}
       onContextMenu={(e) => e.stopPropagation()}
       style={{
-        backgroundColor: glass.backgroundColor,
-        backdropFilter: glass.backdropFilter,
-        WebkitBackdropFilter: glass.WebkitBackdropFilter,
         borderColor: glass.borderColor,
+        isolation: 'isolate',
         width: isHorizontal ? undefined : effectiveSize,
-        height: isHorizontal ? effectiveSize : undefined,
+        height: isHorizontal
+          ? isMobile
+            ? `calc(${effectiveSize}px + env(safe-area-inset-bottom, 0px))`
+            : effectiveSize
+          : undefined,
+        paddingBottom: isMobile ? 'env(safe-area-inset-bottom, 0px)' : undefined,
       }}
       className={cn(
         'fixed z-30 flex items-center select-none',
@@ -417,6 +485,20 @@ export function WorkspaceSidebar() {
         asidePosClass,
       )}
     >
+      {/* Dedicated static glass backdrop layer isolated from foreground icons so Chromium/Metal
+          never drops or flickers sidebar icons when sibling canvas transitions or active item changes. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10"
+        style={{
+          backgroundColor: glass.backgroundColor,
+          backdropFilter: glass.backdropFilter,
+          WebkitBackdropFilter: glass.WebkitBackdropFilter,
+          transform: 'translate3d(0, 0, 0)',
+          backfaceVisibility: 'hidden',
+          contain: 'strict',
+        }}
+      />
       {/* Scrollable workspace items (zero visible scrollbar) */}
       <div
         ref={scrollContainerRef}
@@ -436,10 +518,12 @@ export function WorkspaceSidebar() {
           <DndContext
             sensors={sensors}
             collisionDetection={closestCenter}
+            onDragStart={handleDragStart}
+            onDragCancel={handleDragCancel}
             onDragEnd={handleDragEnd}
           >
             <SortableContext
-              items={desktops.map((d) => d.id)}
+              items={desktopIds}
               strategy={isHorizontal ? horizontalListSortingStrategy : verticalListSortingStrategy}
             >
               {desktops.map((desk) => (
@@ -458,6 +542,48 @@ export function WorkspaceSidebar() {
                 />
               ))}
             </SortableContext>
+            <DragOverlay dropAnimation={null}>
+              {draggingDesktop ? (() => {
+                const DragIcon = DESKTOP_ICONS[draggingDesktop.icon] ?? DESKTOP_ICONS.home;
+                const dragLabel = getDesktopLabel(draggingDesktop);
+                const isWideVertical = !isHorizontal && effectiveSize >= 116;
+                const isCompactIconOnly = effectiveSize < 64;
+                return (
+                  <div
+                    style={{
+                      backgroundColor: glass.backgroundColor,
+                      backdropFilter: glass.backdropFilter,
+                      WebkitBackdropFilter: glass.WebkitBackdropFilter,
+                      borderColor: glass.borderColor,
+                    }}
+                    className={cn(
+                      'pointer-events-none flex items-center justify-center rounded-xl border text-center shadow-2xl',
+                      glass.isLight ? 'text-slate-900' : 'text-white',
+                      isHorizontal
+                        ? cn(
+                            'h-full px-3.5',
+                            isCompactIconOnly ? 'flex-row gap-1.5' : 'flex-col gap-1',
+                          )
+                        : isWideVertical
+                          ? 'w-full flex-row justify-start gap-2.5 px-3.5 py-2.5 text-left'
+                          : 'w-full flex-col gap-1 py-3',
+                    )}
+                  >
+                    <DragIcon className="h-[19px] w-[19px] shrink-0" strokeWidth={2} />
+                    {!isCompactIconOnly || isHorizontal ? (
+                      <span
+                        className={cn(
+                          'truncate text-[11px] font-medium leading-none',
+                          isWideVertical ? 'min-w-0 flex-1 text-xs' : 'max-w-[66px]',
+                        )}
+                      >
+                        {dragLabel}
+                      </span>
+                    ) : null}
+                  </div>
+                );
+              })() : null}
+            </DragOverlay>
           </DndContext>
 
           <DesktopGroupEditorPopover
@@ -486,25 +612,108 @@ export function WorkspaceSidebar() {
         </div>
       </div>
 
-      {/* Collapse button docked at end of bar */}
-      <button
-        type="button"
-        onClick={toggleSidebarExpanded}
-        title={t.sidebar.collapse}
-        aria-label={t.sidebar.collapse}
-        className={cn(
-          'flex shrink-0 items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/40',
-          isHorizontal ? 'h-full w-10 border-l' : 'h-10 w-full border-t',
-          glass.isLight
-            ? 'border-slate-900/10 text-slate-600 hover:bg-slate-900/8 hover:text-slate-950'
-            : 'border-white/10 text-slate-400 hover:bg-white/[0.08] hover:text-white',
-        )}
-      >
-        <CollapseIcon className="h-4 w-4" />
-      </button>
+      {/* Mobile 1-tap action menu replacing desktop canvas right-click */}
+      {isMobile ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              title={t.sidebar.mobileMenu}
+              aria-label={t.sidebar.mobileMenu}
+              className={cn(
+                'flex h-full w-11 shrink-0 items-center justify-center border-l transition-colors focus-visible:outline-none',
+                glass.isLight
+                  ? 'border-slate-900/10 text-slate-700 hover:bg-slate-900/8'
+                  : 'border-white/10 text-slate-200 hover:bg-white/[0.08]',
+              )}
+            >
+              <MoreHorizontal className="h-5 w-5" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side="top" align="end" className="mb-2 w-48">
+            <DropdownMenuItem onClick={() => openWidgetLibrary(null)}>
+              <Plus className="h-3.5 w-3.5 text-sky-300" />
+              <span>{t.contextMenu.addWidget}</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => {
+                addGroup(t.contextMenu.newGroupDefault);
+                setEditMode(true);
+                toast.success(t.contextMenu.newGroupCreated);
+              }}
+            >
+              <FolderPlus className="h-3.5 w-3.5 text-slate-300" />
+              <span>{t.contextMenu.newGroup}</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={toggleEditMode}>
+              {editMode ? (
+                <Check className="h-3.5 w-3.5 text-sky-300" />
+              ) : (
+                <LayoutGrid className="h-3.5 w-3.5 text-slate-300" />
+              )}
+              <span>{editMode ? t.contextMenu.finishEdit : t.contextMenu.editCanvas}</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => {
+                cycleDailyWallpaper(1);
+                toast.success(t.contextMenu.switchedDailyWallpaper);
+              }}
+            >
+              <ImageIcon className="h-3.5 w-3.5 text-slate-300" />
+              <span>{t.contextMenu.nextDailyWallpaper}</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => {
+                setCleanScreen(true);
+                toast(t.contextMenu.cleanScreenHint);
+              }}
+            >
+              <EyeOff className="h-3.5 w-3.5 text-slate-300" />
+              <span>{t.contextMenu.cleanScreen}</span>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onClick={() => setLocale(locale === 'zh' ? 'en' : 'zh')}
+              className="justify-between"
+            >
+              <span className="flex items-center gap-2">
+                <Languages className="h-3.5 w-3.5 text-slate-300" />
+                <span>{t.contextMenu.switchLanguage}</span>
+              </span>
+              <span className="rounded border border-white/15 bg-white/10 px-1.5 py-0.5 text-[10px]">
+                {locale === 'zh' ? 'EN' : '中'}
+              </span>
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setCanvasSettingsOpen(true)}>
+              <Settings className="h-3.5 w-3.5 text-slate-300" />
+              <span>{t.contextMenu.settings}</span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : null}
 
-      {/* Edit-mode inner edge resize handle (min 56px, max 1/8 of screen) */}
-      {editMode ? (
+      {/* Collapse button docked at end of bar */}
+      {!isMobile ? (
+        <button
+          type="button"
+          data-workspace-sidebar="true"
+          onClick={toggleSidebarExpanded}
+          title={t.sidebar.collapse}
+          aria-label={t.sidebar.collapse}
+          className={cn(
+            'flex shrink-0 items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/40',
+            isHorizontal ? 'h-full w-10 border-l' : 'h-10 w-full border-t',
+            glass.isLight
+              ? 'border-slate-900/10 text-slate-600 hover:bg-slate-900/8 hover:text-slate-950'
+              : 'border-white/10 text-slate-400 hover:bg-white/[0.08] hover:text-white',
+          )}
+        >
+          <CollapseIcon className="h-4 w-4" />
+        </button>
+      ) : null}
+
+      {/* Edit-mode inner edge resize handle (desktop/tablet only, min 56px, max 1/8 of screen) */}
+      {editMode && !isMobile ? (
         <div
           role="separator"
           aria-label={t.sidebar.resizeHint}

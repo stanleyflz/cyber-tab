@@ -38,14 +38,24 @@ function WidgetErrorFallback({
       </div>
       <p className="line-clamp-2 max-w-xs text-xs text-rose-100/80">{message}</p>
       <div className="flex items-center gap-2">
-        <Button size="sm" variant="secondary" onClick={resetErrorBoundary}>
+        <Button
+          size="icon"
+          variant="secondary"
+          onClick={resetErrorBoundary}
+          title={t.errorBoundary.retry}
+          aria-label={t.errorBoundary.retry}
+        >
           <RotateCcw className="h-3.5 w-3.5" />
-          {t.errorBoundary.retry}
         </Button>
         {onRemove ? (
-          <Button size="sm" variant="destructive" onClick={() => onRemove(widgetId)}>
+          <Button
+            size="icon"
+            variant="destructive"
+            onClick={() => onRemove(widgetId)}
+            title={t.errorBoundary.remove}
+            aria-label={t.errorBoundary.remove}
+          >
             <Trash2 className="h-3.5 w-3.5" />
-            {t.errorBoundary.remove}
           </Button>
         ) : null}
       </div>

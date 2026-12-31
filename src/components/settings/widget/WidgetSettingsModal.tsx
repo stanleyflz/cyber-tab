@@ -1,12 +1,10 @@
-import { AlertCircle, Save, SlidersHorizontal, Sparkles } from 'lucide-react';
+import { AlertCircle, Check, SlidersHorizontal, Sparkles, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -54,6 +52,7 @@ export function WidgetSettingsModal() {
 
   const [titleDraft, setTitleDraft] = useState('');
   const [configDraft, setConfigDraft] = useState<unknown>({});
+  const [configDraftWidgetId, setConfigDraftWidgetId] = useState<string | null>(null);
   const [appearanceDraft, setAppearanceDraft] = useState<WidgetAppearance>(() =>
     WidgetAppearanceSchema.parse({}),
   );
@@ -65,6 +64,7 @@ export function WidgetSettingsModal() {
     setTitleDraft(widget.title ?? '');
     const resolved = widgetRegistry.resolveConfig(widget.type, widget.config);
     setConfigDraft(resolved);
+    setConfigDraftWidgetId(widget.id);
     setRawJsonDraft(JSON.stringify(resolved, null, 2));
     setAppearanceDraft(WidgetAppearanceSchema.parse(widget.appearance ?? {}));
     setErrorMsg(null);
@@ -122,13 +122,7 @@ export function WidgetSettingsModal() {
     >
       <DialogContent className="max-w-xl">
         <DialogHeader>
-          <div className="flex flex-wrap items-center gap-2">
-            <DialogTitle>
-              {t.widgetSettings.titlePrefix} · {widgetName}
-            </DialogTitle>
-            <Badge variant="default">{t.widgetSettings.badge}</Badge>
-          </div>
-          <DialogDescription>{t.widgetSettings.description}</DialogDescription>
+          <DialogTitle>{widgetName}</DialogTitle>
         </DialogHeader>
 
         {widget ? (
@@ -159,16 +153,18 @@ export function WidgetSettingsModal() {
                   </div>
 
                   {definition?.ConfigPanel ? (
-                    <div className="rounded-xl border border-white/10 bg-white/[0.04] p-4">
-                      <definition.ConfigPanel
-                        config={configDraft}
-                        locale={locale}
-                        onChange={(next) => {
-                          setConfigDraft(next);
-                          setErrorMsg(null);
-                        }}
-                      />
-                    </div>
+                    configDraftWidgetId === widget.id ? (
+                      <div className="rounded-xl border border-white/10 bg-white/[0.04] p-4">
+                        <definition.ConfigPanel
+                          config={configDraft}
+                          locale={locale}
+                          onChange={(next) => {
+                            setConfigDraft(next);
+                            setErrorMsg(null);
+                          }}
+                        />
+                      </div>
+                    ) : null
                   ) : (
                     <div className="space-y-1.5">
                       <Label htmlFor="widget-json-editor">{t.widgetSettings.jsonConfig}</Label>
@@ -215,7 +211,7 @@ export function WidgetSettingsModal() {
           ) : (
             <div className="w-full">
               <ScrollArea className="max-h-[60vh] pr-2">
-                {definition?.ConfigPanel ? (
+                {definition?.ConfigPanel && configDraftWidgetId === widget.id ? (
                   <div className="rounded-xl border border-white/10 bg-white/[0.04] p-4">
                     <definition.ConfigPanel
                       config={configDraft}
@@ -243,12 +239,22 @@ export function WidgetSettingsModal() {
         ) : null}
 
         <DialogFooter>
-          <Button variant="ghost" onClick={closeWidgetSettings}>
-            {t.widgetSettings.cancel}
+          <Button
+            size="icon"
+            variant="ghost"
+            onClick={closeWidgetSettings}
+            title={t.widgetSettings.cancel}
+            aria-label={t.widgetSettings.cancel}
+          >
+            <X className="h-4 w-4" />
           </Button>
-          <Button onClick={handleSave}>
-            <Save className="h-3.5 w-3.5" />
-            {t.widgetSettings.save}
+          <Button
+            size="icon"
+            onClick={handleSave}
+            title={t.widgetSettings.save}
+            aria-label={t.widgetSettings.save}
+          >
+            <Check className="h-4 w-4" />
           </Button>
         </DialogFooter>
       </DialogContent>

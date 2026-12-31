@@ -1,0 +1,3665 @@
+{
+  "app": "CyberTab",
+  "exportedAt": "2026-12-28T04:26:41.946473Z",
+  "data": {
+    "schemaVersion": 6,
+    "locale": "zh",
+    "wallpaper": {
+      "mode": "daily",
+      "presetGradient": "cyber-abyss",
+      "solidColor": "#0f172a",
+      "remoteUrl": "",
+      "localBlobKey": null,
+      "blur": 0,
+      "dimmer": 14,
+      "showCyberGrid": false,
+      "dailyIndex": 0
+    },
+    "theme": {
+      "glassMode": "dark-frost",
+      "glassBlur": 18,
+      "accentColor": "sky",
+      "cardOpacity": 44,
+      "gridCols": 12,
+      "rowHeight": 88,
+      "gap": 16,
+      "swipeSwitchDesktop": true,
+      "desktopSwitchEffect": "glide",
+      "sidebar": {
+        "position": "left",
+        "defaultExpanded": true,
+        "widthPx": 72
+      }
+    },
+    "desktops": [
+      {
+        "id": "desktop-home",
+        "name": "主页",
+        "icon": "home",
+        "widgets": {
+          "clock-primary": {
+            "id": "clock-primary",
+            "type": "clock",
+            "config": {
+              "use24Hour": true,
+              "showSeconds": true,
+              "showDate": true,
+              "showDayProgress": true,
+              "timezone": "local",
+              "label": "SYS.LOCAL",
+              "themePreset": "minimal-glass"
+            }
+          },
+          "search-primary": {
+            "id": "search-primary",
+            "type": "search",
+            "config": {
+              "defaultEngineId": "google",
+              "openInNewTab": false,
+              "showQuickPills": true,
+              "saveRecentSearches": true,
+              "recentSearches": [],
+              "customEngineName": "自定义",
+              "customEngineUrl": "",
+              "themePreset": "minimal-pill"
+            }
+          },
+          "weather-0-2": {
+            "id": "weather-0-2",
+            "type": "weather",
+            "config": {}
+          },
+          "calendar-0-6": {
+            "id": "calendar-0-6",
+            "type": "calendar",
+            "config": {}
+          },
+          "news-0-7": {
+            "id": "news-0-7",
+            "type": "news",
+            "config": {
+              "source": "hackernews",
+              "limit": 10,
+              "refreshIntervalMin": 30,
+              "openInNewTab": true,
+              "themePreset": "compact-dense"
+            }
+          },
+          "shortcut-0-9": {
+            "id": "shortcut-0-9",
+            "type": "shortcut",
+            "config": {
+              "name": "飞书云",
+              "url": "https://my.feishu.cn/",
+              "iconMode": "monogram",
+              "customIconUrl": "",
+              "iconText": "文档",
+              "textColor": "#ffffff",
+              "bgColor": "#0ea5e9",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-0-10": {
+            "id": "shortcut-0-10",
+            "type": "shortcut",
+            "config": {
+              "name": "豆包",
+              "url": "https://www.doubao.com/chat/?channel=hw_db_itab&source=hw_db_itab",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#6366f1",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-0-11": {
+            "id": "shortcut-0-11",
+            "type": "shortcut",
+            "config": {
+              "name": "抖音",
+              "url": "https://www.douyin.com/?ug_source=pc_liangxiang_01",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#10b981",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-0-12": {
+            "id": "shortcut-0-12",
+            "type": "shortcut",
+            "config": {
+              "name": "微信读书",
+              "url": "https://weread.qq.com/",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#f59e0b",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-0-13": {
+            "id": "shortcut-0-13",
+            "type": "shortcut",
+            "config": {
+              "name": "高德地图",
+              "url": "https://ditu.amap.com",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#ec4899",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-0-14": {
+            "id": "shortcut-0-14",
+            "type": "shortcut",
+            "config": {
+              "name": "163邮箱",
+              "url": "http://mail.163.com/",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#8b5cf6",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-0-15": {
+            "id": "shortcut-0-15",
+            "type": "shortcut",
+            "config": {
+              "name": "Bing翻译",
+              "url": "https://cn.bing.com/translator?setlang=zh-cn",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#14b8a6",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-0-17": {
+            "id": "shortcut-0-17",
+            "type": "shortcut",
+            "config": {
+              "name": "京东商城",
+              "url": "https://jd.coml.cc/",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#f43f5e",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-0-18": {
+            "id": "shortcut-0-18",
+            "type": "shortcut",
+            "config": {
+              "name": "淘宝网",
+              "url": "https://taobao.coml.cc/",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#0ea5e9",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-0-19": {
+            "id": "shortcut-0-19",
+            "type": "shortcut",
+            "config": {
+              "name": "哔哩哔哩",
+              "url": "https://www.bilibili.com/",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#6366f1",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-0-20": {
+            "id": "shortcut-0-20",
+            "type": "shortcut",
+            "config": {
+              "name": "知乎",
+              "url": "https://www.zhihu.com/",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#10b981",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-0-21": {
+            "id": "shortcut-0-21",
+            "type": "shortcut",
+            "config": {
+              "name": "小红书",
+              "url": "https://www.xiaohongshu.com",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#f59e0b",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          }
+        },
+        "layouts": {
+          "lg": [
+            {
+              "i": "clock-primary",
+              "x": 3,
+              "y": 0,
+              "w": 6,
+              "h": 3
+            },
+            {
+              "i": "search-primary",
+              "x": 2,
+              "y": 3,
+              "w": 8,
+              "h": 2
+            },
+            {
+              "i": "weather-0-2",
+              "x": 0,
+              "y": 5,
+              "w": 4,
+              "h": 2
+            },
+            {
+              "i": "calendar-0-6",
+              "x": 4,
+              "y": 5,
+              "w": 4,
+              "h": 3
+            },
+            {
+              "i": "news-0-7",
+              "x": 8,
+              "y": 5,
+              "w": 4,
+              "h": 3
+            },
+            {
+              "i": "shortcut-0-9",
+              "x": 0,
+              "y": 8,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-0-10",
+              "x": 1,
+              "y": 8,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-0-11",
+              "x": 2,
+              "y": 8,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-0-12",
+              "x": 3,
+              "y": 8,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-0-13",
+              "x": 4,
+              "y": 8,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-0-14",
+              "x": 5,
+              "y": 8,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-0-15",
+              "x": 6,
+              "y": 8,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-0-17",
+              "x": 7,
+              "y": 8,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-0-18",
+              "x": 8,
+              "y": 8,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-0-19",
+              "x": 9,
+              "y": 8,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-0-20",
+              "x": 10,
+              "y": 8,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-0-21",
+              "x": 11,
+              "y": 8,
+              "w": 1,
+              "h": 1
+            }
+          ],
+          "md": [
+            {
+              "i": "clock-primary",
+              "x": 0,
+              "y": 0,
+              "w": 6,
+              "h": 3
+            },
+            {
+              "i": "search-primary",
+              "x": 0,
+              "y": 3,
+              "w": 8,
+              "h": 2
+            },
+            {
+              "i": "weather-0-2",
+              "x": 6,
+              "y": 0,
+              "w": 4,
+              "h": 2
+            },
+            {
+              "i": "calendar-0-6",
+              "x": 0,
+              "y": 5,
+              "w": 4,
+              "h": 3
+            },
+            {
+              "i": "news-0-7",
+              "x": 4,
+              "y": 5,
+              "w": 4,
+              "h": 3
+            },
+            {
+              "i": "shortcut-0-9",
+              "x": 6,
+              "y": 2,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-0-10",
+              "x": 7,
+              "y": 2,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-0-11",
+              "x": 8,
+              "y": 2,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-0-12",
+              "x": 9,
+              "y": 2,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-0-13",
+              "x": 8,
+              "y": 3,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-0-14",
+              "x": 9,
+              "y": 3,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-0-15",
+              "x": 8,
+              "y": 4,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-0-17",
+              "x": 9,
+              "y": 4,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-0-18",
+              "x": 8,
+              "y": 5,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-0-19",
+              "x": 9,
+              "y": 5,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-0-20",
+              "x": 8,
+              "y": 6,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-0-21",
+              "x": 9,
+              "y": 6,
+              "w": 1,
+              "h": 1
+            }
+          ],
+          "sm": [
+            {
+              "i": "clock-primary",
+              "x": 0,
+              "y": 0,
+              "w": 6,
+              "h": 3
+            },
+            {
+              "i": "search-primary",
+              "x": 0,
+              "y": 3,
+              "w": 6,
+              "h": 2
+            },
+            {
+              "i": "weather-0-2",
+              "x": 0,
+              "y": 5,
+              "w": 4,
+              "h": 2
+            },
+            {
+              "i": "calendar-0-6",
+              "x": 0,
+              "y": 7,
+              "w": 4,
+              "h": 3
+            },
+            {
+              "i": "news-0-7",
+              "x": 0,
+              "y": 10,
+              "w": 4,
+              "h": 3
+            },
+            {
+              "i": "shortcut-0-9",
+              "x": 4,
+              "y": 5,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-0-10",
+              "x": 5,
+              "y": 5,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-0-11",
+              "x": 4,
+              "y": 6,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-0-12",
+              "x": 5,
+              "y": 6,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-0-13",
+              "x": 4,
+              "y": 7,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-0-14",
+              "x": 5,
+              "y": 7,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-0-15",
+              "x": 4,
+              "y": 8,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-0-17",
+              "x": 5,
+              "y": 8,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-0-18",
+              "x": 4,
+              "y": 9,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-0-19",
+              "x": 5,
+              "y": 9,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-0-20",
+              "x": 4,
+              "y": 10,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-0-21",
+              "x": 5,
+              "y": 10,
+              "w": 1,
+              "h": 1
+            }
+          ],
+          "xs": [
+            {
+              "i": "clock-primary",
+              "x": 0,
+              "y": 0,
+              "w": 4,
+              "h": 3
+            },
+            {
+              "i": "search-primary",
+              "x": 0,
+              "y": 3,
+              "w": 4,
+              "h": 2
+            },
+            {
+              "i": "weather-0-2",
+              "x": 0,
+              "y": 5,
+              "w": 4,
+              "h": 2
+            },
+            {
+              "i": "calendar-0-6",
+              "x": 0,
+              "y": 7,
+              "w": 4,
+              "h": 3
+            },
+            {
+              "i": "news-0-7",
+              "x": 0,
+              "y": 10,
+              "w": 4,
+              "h": 3
+            },
+            {
+              "i": "shortcut-0-9",
+              "x": 0,
+              "y": 13,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-0-10",
+              "x": 1,
+              "y": 13,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-0-11",
+              "x": 2,
+              "y": 13,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-0-12",
+              "x": 3,
+              "y": 13,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-0-13",
+              "x": 0,
+              "y": 14,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-0-14",
+              "x": 1,
+              "y": 14,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-0-15",
+              "x": 2,
+              "y": 14,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-0-17",
+              "x": 3,
+              "y": 14,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-0-18",
+              "x": 0,
+              "y": 15,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-0-19",
+              "x": 1,
+              "y": 15,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-0-20",
+              "x": 2,
+              "y": 15,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-0-21",
+              "x": 3,
+              "y": 15,
+              "w": 1,
+              "h": 1
+            }
+          ]
+        },
+        "presetKey": "home"
+      },
+      {
+        "id": "desktop-tools",
+        "name": "工具",
+        "icon": "wrench",
+        "widgets": {
+          "shortcut-1-0": {
+            "id": "shortcut-1-0",
+            "type": "shortcut",
+            "config": {
+              "name": "DeepSeek",
+              "url": "https://www.deepseek.com/",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#ec4899",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-1-1": {
+            "id": "shortcut-1-1",
+            "type": "shortcut",
+            "config": {
+              "name": "豆包",
+              "url": "https://www.doubao.com/chat/?channel=hw_db_itab&source=hw_db_itab",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#8b5cf6",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-1-2": {
+            "id": "shortcut-1-2",
+            "type": "shortcut",
+            "config": {
+              "name": "地图集",
+              "url": "https://www.dituji.com",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#14b8a6",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-1-3": {
+            "id": "shortcut-1-3",
+            "type": "shortcut",
+            "config": {
+              "name": "motrix下载器",
+              "url": "https://motrix.app/zh-CN/download",
+              "iconMode": "monogram",
+              "customIconUrl": "",
+              "iconText": "motrix",
+              "textColor": "#ffffff",
+              "bgColor": "#f43f5e",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-1-4": {
+            "id": "shortcut-1-4",
+            "type": "shortcut",
+            "config": {
+              "name": "咸鱼搜-闲鱼搜索",
+              "url": "http://www.xianyuso.com/",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#ffd945",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-1-5": {
+            "id": "shortcut-1-5",
+            "type": "shortcut",
+            "config": {
+              "name": "ChatGPT",
+              "url": "https://chatgpt.com/",
+              "iconMode": "monogram",
+              "customIconUrl": "",
+              "iconText": "openAI",
+              "textColor": "#ffffff",
+              "bgColor": "#372128",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-1-6": {
+            "id": "shortcut-1-6",
+            "type": "shortcut",
+            "config": {
+              "name": "Fitten Code",
+              "url": "https://code.fittentech.com/",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#10b981",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-1-7": {
+            "id": "shortcut-1-7",
+            "type": "shortcut",
+            "config": {
+              "name": "Kimi",
+              "url": "https://kimi.moonshot.cn/?utm_campaign=TR_90K51izQ&utm_content=&utm_medium=%E7%BA%BF%E4%B8%8ACPA&utm_source=CH_AwqiWw8L&utm_term=",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#054092",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-1-8": {
+            "id": "shortcut-1-8",
+            "type": "shortcut",
+            "config": {
+              "name": "即时工具",
+              "url": "https://www.67tool.com",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#ec4899",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-1-9": {
+            "id": "shortcut-1-9",
+            "type": "shortcut",
+            "config": {
+              "name": "通义千问",
+              "url": "https://dis.chatdesks.cn/chatdesk/tyitab.html",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#8b5cf6",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-1-10": {
+            "id": "shortcut-1-10",
+            "type": "shortcut",
+            "config": {
+              "name": "剪映入门",
+              "url": "https://www.bilibili.com/video/BV1KRzSYoE4P/",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#14b8a6",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-1-11": {
+            "id": "shortcut-1-11",
+            "type": "shortcut",
+            "config": {
+              "name": "图表绘制",
+              "url": "https://app.diagrams.net/",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#f08705",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-1-12": {
+            "id": "shortcut-1-12",
+            "type": "shortcut",
+            "config": {
+              "name": "短视频下载",
+              "url": "http://www.dspjx.com/",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#0ea5e9",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "folder-1-13": {
+            "id": "folder-1-13",
+            "type": "icon-folder",
+            "config": {
+              "title": "输入法",
+              "items": [
+                {
+                  "id": "f-1-13-0",
+                  "name": "RIME",
+                  "url": "https://rime.im/",
+                  "iconMode": "auto",
+                  "customIconUrl": "",
+                  "iconText": "",
+                  "textColor": "#ffffff",
+                  "bgColor": "#276ce6",
+                  "tintLogoBackground": false
+                },
+                {
+                  "id": "f-1-13-1",
+                  "name": "雾凇拼音",
+                  "url": "https://github.com/iDvel/rime-ice",
+                  "iconMode": "monogram",
+                  "customIconUrl": "",
+                  "iconText": "雾凇",
+                  "textColor": "#ffffff",
+                  "bgColor": "#4b4b4b",
+                  "tintLogoBackground": false
+                }
+              ],
+              "iconShape": "squircle",
+              "iconOpacity": 92,
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "folder-1-14": {
+            "id": "folder-1-14",
+            "type": "icon-folder",
+            "config": {
+              "title": "机场Vpn",
+              "items": [
+                {
+                  "id": "f-1-14-0",
+                  "name": "鲤云 · vpn",
+                  "url": "https://ly888.liydl.com:8888/app.html",
+                  "iconMode": "monogram",
+                  "customIconUrl": "",
+                  "iconText": "鲤云",
+                  "textColor": "#ffffff",
+                  "bgColor": "#4b3c36",
+                  "tintLogoBackground": false
+                },
+                {
+                  "id": "f-1-14-1",
+                  "name": "AtlasPass vpn",
+                  "url": "https://ddhh.andycloud.cc:8888/",
+                  "iconMode": "auto",
+                  "customIconUrl": "",
+                  "iconText": "",
+                  "textColor": "#ffffff",
+                  "bgColor": "#13ae67",
+                  "tintLogoBackground": false
+                }
+              ],
+              "iconShape": "squircle",
+              "iconOpacity": 92,
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          }
+        },
+        "layouts": {
+          "lg": [
+            {
+              "i": "shortcut-1-0",
+              "x": 0,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-1",
+              "x": 1,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-2",
+              "x": 2,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-3",
+              "x": 3,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-4",
+              "x": 4,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-5",
+              "x": 5,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-6",
+              "x": 6,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-7",
+              "x": 7,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-8",
+              "x": 8,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-9",
+              "x": 9,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-10",
+              "x": 10,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-11",
+              "x": 11,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-12",
+              "x": 0,
+              "y": 1,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "folder-1-13",
+              "x": 1,
+              "y": 1,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "folder-1-14",
+              "x": 2,
+              "y": 1,
+              "w": 1,
+              "h": 1
+            }
+          ],
+          "md": [
+            {
+              "i": "shortcut-1-0",
+              "x": 0,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-1",
+              "x": 1,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-2",
+              "x": 2,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-3",
+              "x": 3,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-4",
+              "x": 4,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-5",
+              "x": 5,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-6",
+              "x": 6,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-7",
+              "x": 7,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-8",
+              "x": 8,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-9",
+              "x": 9,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-10",
+              "x": 0,
+              "y": 1,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-11",
+              "x": 1,
+              "y": 1,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-12",
+              "x": 2,
+              "y": 1,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "folder-1-13",
+              "x": 3,
+              "y": 1,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "folder-1-14",
+              "x": 4,
+              "y": 1,
+              "w": 1,
+              "h": 1
+            }
+          ],
+          "sm": [
+            {
+              "i": "shortcut-1-0",
+              "x": 0,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-1",
+              "x": 1,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-2",
+              "x": 2,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-3",
+              "x": 3,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-4",
+              "x": 4,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-5",
+              "x": 5,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-6",
+              "x": 0,
+              "y": 1,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-7",
+              "x": 1,
+              "y": 1,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-8",
+              "x": 2,
+              "y": 1,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-9",
+              "x": 3,
+              "y": 1,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-10",
+              "x": 4,
+              "y": 1,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-11",
+              "x": 5,
+              "y": 1,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-12",
+              "x": 0,
+              "y": 2,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "folder-1-13",
+              "x": 1,
+              "y": 2,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "folder-1-14",
+              "x": 2,
+              "y": 2,
+              "w": 1,
+              "h": 1
+            }
+          ],
+          "xs": [
+            {
+              "i": "shortcut-1-0",
+              "x": 0,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-1",
+              "x": 1,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-2",
+              "x": 2,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-3",
+              "x": 3,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-4",
+              "x": 0,
+              "y": 1,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-5",
+              "x": 1,
+              "y": 1,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-6",
+              "x": 2,
+              "y": 1,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-7",
+              "x": 3,
+              "y": 1,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-8",
+              "x": 0,
+              "y": 2,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-9",
+              "x": 1,
+              "y": 2,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-10",
+              "x": 2,
+              "y": 2,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-11",
+              "x": 3,
+              "y": 2,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-1-12",
+              "x": 0,
+              "y": 3,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "folder-1-13",
+              "x": 1,
+              "y": 3,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "folder-1-14",
+              "x": 2,
+              "y": 3,
+              "w": 1,
+              "h": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "desktop-dev",
+        "name": "编程",
+        "icon": "code",
+        "widgets": {
+          "folder-2-3": {
+            "id": "folder-2-3",
+            "type": "icon-folder",
+            "config": {
+              "title": "Python",
+              "items": [
+                {
+                  "id": "f-2-3-0",
+                  "name": "python教程",
+                  "url": "https://www.w3school.com.cn/python/index.asp",
+                  "iconMode": "auto",
+                  "customIconUrl": "",
+                  "iconText": "",
+                  "textColor": "#ffffff",
+                  "bgColor": "#8b5cf6",
+                  "tintLogoBackground": false
+                },
+                {
+                  "id": "f-2-3-1",
+                  "name": "poetry",
+                  "url": "https://python-poetry.cn/docs/",
+                  "iconMode": "monogram",
+                  "customIconUrl": "",
+                  "iconText": "poetry",
+                  "textColor": "#ffffff",
+                  "bgColor": "#14b8a6",
+                  "tintLogoBackground": false
+                }
+              ],
+              "iconShape": "squircle",
+              "iconOpacity": 92,
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "folder-2-4": {
+            "id": "folder-2-4",
+            "type": "icon-folder",
+            "config": {
+              "title": "论坛",
+              "items": [
+                {
+                  "id": "f-2-4-0",
+                  "name": "CSDN",
+                  "url": "http://www.csdn.net/",
+                  "iconMode": "auto",
+                  "customIconUrl": "",
+                  "iconText": "",
+                  "textColor": "#ffffff",
+                  "bgColor": "#f43f5e",
+                  "tintLogoBackground": false
+                },
+                {
+                  "id": "f-2-4-1",
+                  "name": "掘金",
+                  "url": "https://juejin.cn/",
+                  "iconMode": "auto",
+                  "customIconUrl": "",
+                  "iconText": "",
+                  "textColor": "#ffffff",
+                  "bgColor": "#0ea5e9",
+                  "tintLogoBackground": false
+                },
+                {
+                  "id": "f-2-4-2",
+                  "name": "力扣",
+                  "url": "https://leetcode.cn/",
+                  "iconMode": "auto",
+                  "customIconUrl": "",
+                  "iconText": "",
+                  "textColor": "#ffffff",
+                  "bgColor": "#6366f1",
+                  "tintLogoBackground": false
+                },
+                {
+                  "id": "f-2-4-3",
+                  "name": "V2EX",
+                  "url": "http://www.v2ex.com/",
+                  "iconMode": "auto",
+                  "customIconUrl": "",
+                  "iconText": "",
+                  "textColor": "#ffffff",
+                  "bgColor": "#10b981",
+                  "tintLogoBackground": false
+                },
+                {
+                  "id": "f-2-4-4",
+                  "name": "Stack Overflow",
+                  "url": "https://stackoverflow.com/",
+                  "iconMode": "auto",
+                  "customIconUrl": "",
+                  "iconText": "",
+                  "textColor": "#ffffff",
+                  "bgColor": "#f59e0b",
+                  "tintLogoBackground": false
+                }
+              ],
+              "iconShape": "squircle",
+              "iconOpacity": 92,
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "folder-2-5": {
+            "id": "folder-2-5",
+            "type": "icon-folder",
+            "config": {
+              "title": "仓库&镜像",
+              "items": [
+                {
+                  "id": "f-2-5-0",
+                  "name": "阿里云开源镜像站",
+                  "url": "https://opsx.alibaba.com/mirror",
+                  "iconMode": "auto",
+                  "customIconUrl": "",
+                  "iconText": "",
+                  "textColor": "#ffffff",
+                  "bgColor": "#ec4899",
+                  "tintLogoBackground": false
+                },
+                {
+                  "id": "f-2-5-1",
+                  "name": "清华大学开源软件镜像站",
+                  "url": "https://mirrors.tuna.tsinghua.edu.cn/",
+                  "iconMode": "auto",
+                  "customIconUrl": "",
+                  "iconText": "",
+                  "textColor": "#ffffff",
+                  "bgColor": "#8b5cf6",
+                  "tintLogoBackground": false
+                },
+                {
+                  "id": "f-2-5-2",
+                  "name": "阿里云云效",
+                  "url": "https://devops.aliyun.com/workbench",
+                  "iconMode": "monogram",
+                  "customIconUrl": "",
+                  "iconText": "云效",
+                  "textColor": "#ffffff",
+                  "bgColor": "#14b8a6",
+                  "tintLogoBackground": false
+                }
+              ],
+              "iconShape": "squircle",
+              "iconOpacity": 92,
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "folder-2-6": {
+            "id": "folder-2-6",
+            "type": "icon-folder",
+            "config": {
+              "title": "开源",
+              "items": [
+                {
+                  "id": "f-2-6-0",
+                  "name": "码云Gitee",
+                  "url": "https://gitee.com/",
+                  "iconMode": "auto",
+                  "customIconUrl": "",
+                  "iconText": "",
+                  "textColor": "#ffffff",
+                  "bgColor": "#f43f5e",
+                  "tintLogoBackground": false
+                },
+                {
+                  "id": "f-2-6-1",
+                  "name": "开源中国",
+                  "url": "http://www.oschina.net/",
+                  "iconMode": "auto",
+                  "customIconUrl": "",
+                  "iconText": "",
+                  "textColor": "#ffffff",
+                  "bgColor": "#0ea5e9",
+                  "tintLogoBackground": false
+                },
+                {
+                  "id": "f-2-6-2",
+                  "name": "github",
+                  "url": "https://github.com/",
+                  "iconMode": "auto",
+                  "customIconUrl": "",
+                  "iconText": "",
+                  "textColor": "#ffffff",
+                  "bgColor": "#6366f1",
+                  "tintLogoBackground": false
+                }
+              ],
+              "iconShape": "squircle",
+              "iconOpacity": 92,
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "folder-2-7": {
+            "id": "folder-2-7",
+            "type": "icon-folder",
+            "config": {
+              "title": "JAVA",
+              "items": [
+                {
+                  "id": "f-2-7-0",
+                  "name": "Java学习",
+                  "url": "https://mrjokersince1997.github.io/My-Notes/#/",
+                  "iconMode": "auto",
+                  "customIconUrl": "",
+                  "iconText": "",
+                  "textColor": "#ffffff",
+                  "bgColor": "#10b981",
+                  "tintLogoBackground": false
+                },
+                {
+                  "id": "f-2-7-1",
+                  "name": "Maven",
+                  "url": "https://maven.org.cn/",
+                  "iconMode": "monogram",
+                  "customIconUrl": "",
+                  "iconText": "M",
+                  "textColor": "#ffffff",
+                  "bgColor": "#f59e0b",
+                  "tintLogoBackground": false
+                },
+                {
+                  "id": "f-2-7-2",
+                  "name": "Spring",
+                  "url": "https://spring.io/",
+                  "iconMode": "auto",
+                  "customIconUrl": "",
+                  "iconText": "",
+                  "textColor": "#ffffff",
+                  "bgColor": "#ec4899",
+                  "tintLogoBackground": false
+                }
+              ],
+              "iconShape": "squircle",
+              "iconOpacity": 92,
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "folder-2-8": {
+            "id": "folder-2-8",
+            "type": "icon-folder",
+            "config": {
+              "title": "WEB",
+              "items": [
+                {
+                  "id": "f-2-8-0",
+                  "name": "Vue",
+                  "url": "https://cn.vuejs.org/",
+                  "iconMode": "auto",
+                  "customIconUrl": "",
+                  "iconText": "",
+                  "textColor": "#ffffff",
+                  "bgColor": "#8b5cf6",
+                  "tintLogoBackground": false
+                },
+                {
+                  "id": "f-2-8-1",
+                  "name": "React教程",
+                  "url": "https://zh-hans.react.dev/learn/creating-a-react-app",
+                  "iconMode": "auto",
+                  "customIconUrl": "",
+                  "iconText": "",
+                  "textColor": "#ffffff",
+                  "bgColor": "#14b8a6",
+                  "tintLogoBackground": false
+                },
+                {
+                  "id": "f-2-8-2",
+                  "name": "Ant Design Vue",
+                  "url": "https://www.antdv.com/docs/vue/introduce-cn/",
+                  "iconMode": "auto",
+                  "customIconUrl": "",
+                  "iconText": "",
+                  "textColor": "#ffffff",
+                  "bgColor": "#f43f5e",
+                  "tintLogoBackground": false
+                },
+                {
+                  "id": "f-2-8-3",
+                  "name": "Arco Design",
+                  "url": "https://arco.design",
+                  "iconMode": "auto",
+                  "customIconUrl": "",
+                  "iconText": "",
+                  "textColor": "#ffffff",
+                  "bgColor": "#0ea5e9",
+                  "tintLogoBackground": false
+                }
+              ],
+              "iconShape": "squircle",
+              "iconOpacity": 92,
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-2-9": {
+            "id": "shortcut-2-9",
+            "type": "shortcut",
+            "config": {
+              "name": "亚洲云",
+              "url": "https://www.asiayun.com",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#6366f1",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-2-10": {
+            "id": "shortcut-2-10",
+            "type": "shortcut",
+            "config": {
+              "name": "Apifox文档",
+              "url": "https://docs.apifox.com/design-api",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#10b981",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-2-11": {
+            "id": "shortcut-2-11",
+            "type": "shortcut",
+            "config": {
+              "name": "菜鸟工具",
+              "url": "https://www.jyshare.com/",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#f59e0b",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-2-12": {
+            "id": "shortcut-2-12",
+            "type": "shortcut",
+            "config": {
+              "name": "工具",
+              "url": "https://tool.lu/c/developer/",
+              "iconMode": "monogram",
+              "customIconUrl": "",
+              "iconText": "工具",
+              "textColor": "#ffffff",
+              "bgColor": "#ec4899",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          }
+        },
+        "layouts": {
+          "lg": [
+            {
+              "i": "folder-2-3",
+              "x": 0,
+              "y": 0,
+              "w": 2,
+              "h": 2
+            },
+            {
+              "i": "folder-2-4",
+              "x": 2,
+              "y": 0,
+              "w": 2,
+              "h": 2
+            },
+            {
+              "i": "folder-2-5",
+              "x": 4,
+              "y": 0,
+              "w": 2,
+              "h": 2
+            },
+            {
+              "i": "folder-2-6",
+              "x": 6,
+              "y": 0,
+              "w": 2,
+              "h": 2
+            },
+            {
+              "i": "folder-2-7",
+              "x": 8,
+              "y": 0,
+              "w": 2,
+              "h": 1
+            },
+            {
+              "i": "folder-2-8",
+              "x": 10,
+              "y": 0,
+              "w": 2,
+              "h": 2
+            },
+            {
+              "i": "shortcut-2-9",
+              "x": 8,
+              "y": 1,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-2-10",
+              "x": 9,
+              "y": 1,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-2-11",
+              "x": 0,
+              "y": 2,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-2-12",
+              "x": 1,
+              "y": 2,
+              "w": 1,
+              "h": 1
+            }
+          ],
+          "md": [
+            {
+              "i": "folder-2-3",
+              "x": 0,
+              "y": 0,
+              "w": 2,
+              "h": 2
+            },
+            {
+              "i": "folder-2-4",
+              "x": 2,
+              "y": 0,
+              "w": 2,
+              "h": 2
+            },
+            {
+              "i": "folder-2-5",
+              "x": 4,
+              "y": 0,
+              "w": 2,
+              "h": 2
+            },
+            {
+              "i": "folder-2-6",
+              "x": 6,
+              "y": 0,
+              "w": 2,
+              "h": 2
+            },
+            {
+              "i": "folder-2-7",
+              "x": 8,
+              "y": 0,
+              "w": 2,
+              "h": 1
+            },
+            {
+              "i": "folder-2-8",
+              "x": 8,
+              "y": 1,
+              "w": 2,
+              "h": 2
+            },
+            {
+              "i": "shortcut-2-9",
+              "x": 0,
+              "y": 2,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-2-10",
+              "x": 1,
+              "y": 2,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-2-11",
+              "x": 2,
+              "y": 2,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-2-12",
+              "x": 3,
+              "y": 2,
+              "w": 1,
+              "h": 1
+            }
+          ],
+          "sm": [
+            {
+              "i": "folder-2-3",
+              "x": 0,
+              "y": 0,
+              "w": 2,
+              "h": 2
+            },
+            {
+              "i": "folder-2-4",
+              "x": 2,
+              "y": 0,
+              "w": 2,
+              "h": 2
+            },
+            {
+              "i": "folder-2-5",
+              "x": 4,
+              "y": 0,
+              "w": 2,
+              "h": 2
+            },
+            {
+              "i": "folder-2-6",
+              "x": 0,
+              "y": 2,
+              "w": 2,
+              "h": 2
+            },
+            {
+              "i": "folder-2-7",
+              "x": 2,
+              "y": 2,
+              "w": 2,
+              "h": 1
+            },
+            {
+              "i": "folder-2-8",
+              "x": 4,
+              "y": 2,
+              "w": 2,
+              "h": 2
+            },
+            {
+              "i": "shortcut-2-9",
+              "x": 2,
+              "y": 3,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-2-10",
+              "x": 3,
+              "y": 3,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-2-11",
+              "x": 0,
+              "y": 4,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-2-12",
+              "x": 1,
+              "y": 4,
+              "w": 1,
+              "h": 1
+            }
+          ],
+          "xs": [
+            {
+              "i": "folder-2-3",
+              "x": 0,
+              "y": 0,
+              "w": 2,
+              "h": 2
+            },
+            {
+              "i": "folder-2-4",
+              "x": 2,
+              "y": 0,
+              "w": 2,
+              "h": 2
+            },
+            {
+              "i": "folder-2-5",
+              "x": 0,
+              "y": 2,
+              "w": 2,
+              "h": 2
+            },
+            {
+              "i": "folder-2-6",
+              "x": 2,
+              "y": 2,
+              "w": 2,
+              "h": 2
+            },
+            {
+              "i": "folder-2-7",
+              "x": 0,
+              "y": 4,
+              "w": 2,
+              "h": 1
+            },
+            {
+              "i": "folder-2-8",
+              "x": 2,
+              "y": 4,
+              "w": 2,
+              "h": 2
+            },
+            {
+              "i": "shortcut-2-9",
+              "x": 0,
+              "y": 5,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-2-10",
+              "x": 1,
+              "y": 5,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-2-11",
+              "x": 0,
+              "y": 6,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-2-12",
+              "x": 1,
+              "y": 6,
+              "w": 1,
+              "h": 1
+            }
+          ]
+        },
+        "presetKey": "dev"
+      },
+      {
+        "id": "desktop-course",
+        "name": "课程",
+        "icon": "graduation",
+        "widgets": {
+          "shortcut-3-1": {
+            "id": "shortcut-3-1",
+            "type": "shortcut",
+            "config": {
+              "name": "Zlibrary",
+              "url": "https://zh.z-library.sk",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#8b5cf6",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-3-2": {
+            "id": "shortcut-3-2",
+            "type": "shortcut",
+            "config": {
+              "name": "学习通",
+              "url": "https://i.mooc.chaoxing.com",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#14b8a6",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-3-3": {
+            "id": "shortcut-3-3",
+            "type": "shortcut",
+            "config": {
+              "name": "中国知网",
+              "url": "http://www.cnki.net/",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#ffffff",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-3-4": {
+            "id": "shortcut-3-4",
+            "type": "shortcut",
+            "config": {
+              "name": "论文",
+              "url": "https://vgms.fanyu.com",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#f9620e",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-3-5": {
+            "id": "shortcut-3-5",
+            "type": "shortcut",
+            "config": {
+              "name": "外文全文数据库",
+              "url": "https://www.lib.zjut.edu.cn/",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#ffffff",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-3-6": {
+            "id": "shortcut-3-6",
+            "type": "shortcut",
+            "config": {
+              "name": "多邻国",
+              "url": "https://www.duolingo.cn",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#ffffff",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          }
+        },
+        "layouts": {
+          "lg": [
+            {
+              "i": "shortcut-3-1",
+              "x": 0,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-3-2",
+              "x": 1,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-3-3",
+              "x": 2,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-3-4",
+              "x": 3,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-3-5",
+              "x": 4,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-3-6",
+              "x": 5,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            }
+          ],
+          "md": [
+            {
+              "i": "shortcut-3-1",
+              "x": 0,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-3-2",
+              "x": 1,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-3-3",
+              "x": 2,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-3-4",
+              "x": 3,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-3-5",
+              "x": 4,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-3-6",
+              "x": 5,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            }
+          ],
+          "sm": [
+            {
+              "i": "shortcut-3-1",
+              "x": 0,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-3-2",
+              "x": 1,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-3-3",
+              "x": 2,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-3-4",
+              "x": 3,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-3-5",
+              "x": 4,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-3-6",
+              "x": 5,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            }
+          ],
+          "xs": [
+            {
+              "i": "shortcut-3-1",
+              "x": 0,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-3-2",
+              "x": 1,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-3-3",
+              "x": 2,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-3-4",
+              "x": 3,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-3-5",
+              "x": 0,
+              "y": 1,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-3-6",
+              "x": 1,
+              "y": 1,
+              "w": 1,
+              "h": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "desktop-finance",
+        "name": "金融",
+        "icon": "briefcase",
+        "widgets": {
+          "shortcut-4-0": {
+            "id": "shortcut-4-0",
+            "type": "shortcut",
+            "config": {
+              "name": "pokemon",
+              "url": "https://snkrdunk.com/brands/pokemon/",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#f59e0b",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-4-1": {
+            "id": "shortcut-4-1",
+            "type": "shortcut",
+            "config": {
+              "name": "雪球",
+              "url": "https://xueqiu.com/",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#186fd0",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          }
+        },
+        "layouts": {
+          "lg": [
+            {
+              "i": "shortcut-4-0",
+              "x": 0,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-4-1",
+              "x": 1,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            }
+          ],
+          "md": [
+            {
+              "i": "shortcut-4-0",
+              "x": 0,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-4-1",
+              "x": 1,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            }
+          ],
+          "sm": [
+            {
+              "i": "shortcut-4-0",
+              "x": 0,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-4-1",
+              "x": 1,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            }
+          ],
+          "xs": [
+            {
+              "i": "shortcut-4-0",
+              "x": 0,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-4-1",
+              "x": 1,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "desktop-fun",
+        "name": "娱乐",
+        "icon": "gamepad",
+        "widgets": {
+          "shortcut-5-0": {
+            "id": "shortcut-5-0",
+            "type": "shortcut",
+            "config": {
+              "name": "YouTube",
+              "url": "https://www.youtube.com/?gl=TW&hl=zh-tw",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#ff0000",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-5-4": {
+            "id": "shortcut-5-4",
+            "type": "shortcut",
+            "config": {
+              "name": "4K厅",
+              "url": "http://www.4kting.com/",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#221e28",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-5-5": {
+            "id": "shortcut-5-5",
+            "type": "shortcut",
+            "config": {
+              "name": "哔哩哔哩",
+              "url": "https://www.bilibili.com/",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#01affd",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-5-6": {
+            "id": "shortcut-5-6",
+            "type": "shortcut",
+            "config": {
+              "name": "3DMGAME",
+              "url": "https://www.3dmgame.com/",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#ffe261",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-5-7": {
+            "id": "shortcut-5-7",
+            "type": "shortcut",
+            "config": {
+              "name": "摸鱼",
+              "url": "https://mo.fish",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#fefdf8",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-5-8": {
+            "id": "shortcut-5-8",
+            "type": "shortcut",
+            "config": {
+              "name": "小霸王",
+              "url": "https://www.yikm.net/",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#1499b5",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-5-9": {
+            "id": "shortcut-5-9",
+            "type": "shortcut",
+            "config": {
+              "name": "AREALME电竞战力值综合评估",
+              "url": "https://www.arealme.com/cn",
+              "iconMode": "monogram",
+              "customIconUrl": "",
+              "iconText": "ARE",
+              "textColor": "#ffffff",
+              "bgColor": "#13ae67",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-5-10": {
+            "id": "shortcut-5-10",
+            "type": "shortcut",
+            "config": {
+              "name": "闲鱼",
+              "url": "https://www.goofish.com/",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#ec4899",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-5-11": {
+            "id": "shortcut-5-11",
+            "type": "shortcut",
+            "config": {
+              "name": "手指操",
+              "url": "https://www.zhihu.com/tardis/bd/ans/2213160806",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#0c6dfe",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          }
+        },
+        "layouts": {
+          "lg": [
+            {
+              "i": "shortcut-5-0",
+              "x": 0,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-5-4",
+              "x": 1,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-5-5",
+              "x": 2,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-5-6",
+              "x": 3,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-5-7",
+              "x": 4,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-5-8",
+              "x": 5,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-5-9",
+              "x": 6,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-5-10",
+              "x": 7,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-5-11",
+              "x": 8,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            }
+          ],
+          "md": [
+            {
+              "i": "shortcut-5-0",
+              "x": 0,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-5-4",
+              "x": 1,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-5-5",
+              "x": 2,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-5-6",
+              "x": 3,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-5-7",
+              "x": 4,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-5-8",
+              "x": 5,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-5-9",
+              "x": 6,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-5-10",
+              "x": 7,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-5-11",
+              "x": 8,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            }
+          ],
+          "sm": [
+            {
+              "i": "shortcut-5-0",
+              "x": 0,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-5-4",
+              "x": 1,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-5-5",
+              "x": 2,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-5-6",
+              "x": 3,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-5-7",
+              "x": 4,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-5-8",
+              "x": 5,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-5-9",
+              "x": 0,
+              "y": 1,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-5-10",
+              "x": 1,
+              "y": 1,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-5-11",
+              "x": 2,
+              "y": 1,
+              "w": 1,
+              "h": 1
+            }
+          ],
+          "xs": [
+            {
+              "i": "shortcut-5-0",
+              "x": 0,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-5-4",
+              "x": 1,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-5-5",
+              "x": 2,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-5-6",
+              "x": 3,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-5-7",
+              "x": 0,
+              "y": 1,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-5-8",
+              "x": 1,
+              "y": 1,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-5-9",
+              "x": 2,
+              "y": 1,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-5-10",
+              "x": 3,
+              "y": 1,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-5-11",
+              "x": 0,
+              "y": 2,
+              "w": 1,
+              "h": 1
+            }
+          ]
+        },
+        "presetKey": "fun"
+      },
+      {
+        "id": "desktop-world",
+        "name": "world",
+        "icon": "compass",
+        "widgets": {
+          "folder-6-0": {
+            "id": "folder-6-0",
+            "type": "icon-folder",
+            "config": {
+              "title": "news",
+              "items": [
+                {
+                  "id": "f-6-0-0",
+                  "name": "CNN",
+                  "url": "https://cnn.com/",
+                  "iconMode": "auto",
+                  "customIconUrl": "",
+                  "iconText": "",
+                  "textColor": "#ffffff",
+                  "bgColor": "#14b8a6",
+                  "tintLogoBackground": false
+                },
+                {
+                  "id": "f-6-0-1",
+                  "name": "BBC",
+                  "url": "https://www.bbc.com/zhongwen/simp",
+                  "iconMode": "auto",
+                  "customIconUrl": "",
+                  "iconText": "",
+                  "textColor": "#ffffff",
+                  "bgColor": "#f43f5e",
+                  "tintLogoBackground": false
+                },
+                {
+                  "id": "f-6-0-2",
+                  "name": "BBC",
+                  "url": "https://bbc.com/",
+                  "iconMode": "auto",
+                  "customIconUrl": "",
+                  "iconText": "",
+                  "textColor": "#ffffff",
+                  "bgColor": "#0ea5e9",
+                  "tintLogoBackground": false
+                },
+                {
+                  "id": "f-6-0-3",
+                  "name": "路透中文网",
+                  "url": "https://reuters.com/",
+                  "iconMode": "auto",
+                  "customIconUrl": "",
+                  "iconText": "",
+                  "textColor": "#ffffff",
+                  "bgColor": "#000000",
+                  "tintLogoBackground": false
+                },
+                {
+                  "id": "f-6-0-4",
+                  "name": "Quora",
+                  "url": "https://www.quora.com/",
+                  "iconMode": "auto",
+                  "customIconUrl": "",
+                  "iconText": "",
+                  "textColor": "#ffffff",
+                  "bgColor": "#b92927",
+                  "tintLogoBackground": false
+                },
+                {
+                  "id": "f-6-0-5",
+                  "name": "reddit",
+                  "url": "https://www.reddit.com",
+                  "iconMode": "auto",
+                  "customIconUrl": "",
+                  "iconText": "",
+                  "textColor": "#ffffff",
+                  "bgColor": "#f59e0b",
+                  "tintLogoBackground": false
+                }
+              ],
+              "iconShape": "squircle",
+              "iconOpacity": 92,
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "folder-6-1": {
+            "id": "folder-6-1",
+            "type": "icon-folder",
+            "config": {
+              "title": "流媒体",
+              "items": [
+                {
+                  "id": "f-6-1-0",
+                  "name": "netflix",
+                  "url": "https://www.netflix.com",
+                  "iconMode": "auto",
+                  "customIconUrl": "",
+                  "iconText": "",
+                  "textColor": "#ffffff",
+                  "bgColor": "#ffffff",
+                  "tintLogoBackground": false
+                },
+                {
+                  "id": "f-6-1-1",
+                  "name": "YouTube",
+                  "url": "https://www.youtube.com/",
+                  "iconMode": "auto",
+                  "customIconUrl": "",
+                  "iconText": "",
+                  "textColor": "#ffffff",
+                  "bgColor": "#ff0000",
+                  "tintLogoBackground": false
+                },
+                {
+                  "id": "f-6-1-2",
+                  "name": "茶杯狐 - 片荒剧荒就来茶杯狐",
+                  "url": "https://cupfox.app/",
+                  "iconMode": "auto",
+                  "customIconUrl": "",
+                  "iconText": "",
+                  "textColor": "#ffffff",
+                  "bgColor": "#0071c0",
+                  "tintLogoBackground": false
+                }
+              ],
+              "iconShape": "squircle",
+              "iconOpacity": 92,
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-6-2": {
+            "id": "shortcut-6-2",
+            "type": "shortcut",
+            "config": {
+              "name": "Spotify",
+              "url": "https://open.spotify.com/",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#ffffff",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-6-3": {
+            "id": "shortcut-6-3",
+            "type": "shortcut",
+            "config": {
+              "name": "Vimeo | The high",
+              "url": "https://vimeo.com/",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#0ea5e9",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-6-4": {
+            "id": "shortcut-6-4",
+            "type": "shortcut",
+            "config": {
+              "name": "eBay",
+              "url": "https://www.ebay.com/",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#f7f7f7",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-6-5": {
+            "id": "shortcut-6-5",
+            "type": "shortcut",
+            "config": {
+              "name": "Pixabay",
+              "url": "https://pixabay.com/",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#14a052",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-6-6": {
+            "id": "shortcut-6-6",
+            "type": "shortcut",
+            "config": {
+              "name": "Unsplash",
+              "url": "https://unsplash.com/",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#ffffff",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-6-7": {
+            "id": "shortcut-6-7",
+            "type": "shortcut",
+            "config": {
+              "name": "midjourney",
+              "url": "https://www.midjourney.com",
+              "iconMode": "monogram",
+              "customIconUrl": "",
+              "iconText": "midjou",
+              "textColor": "#ffffff",
+              "bgColor": "#a3ddb9",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          },
+          "shortcut-6-8": {
+            "id": "shortcut-6-8",
+            "type": "shortcut",
+            "config": {
+              "name": "Wayback Machine",
+              "url": "https://web.archive.org/",
+              "iconMode": "auto",
+              "customIconUrl": "",
+              "iconText": "",
+              "textColor": "#ffffff",
+              "bgColor": "#8b5cf6",
+              "iconSize": "md",
+              "iconOpacity": 92,
+              "tintLogoBackground": false,
+              "iconShape": "squircle",
+              "themePreset": "glass-tile",
+              "showTitle": true,
+              "openInNewTab": false
+            }
+          }
+        },
+        "layouts": {
+          "lg": [
+            {
+              "i": "folder-6-0",
+              "x": 0,
+              "y": 0,
+              "w": 2,
+              "h": 2
+            },
+            {
+              "i": "folder-6-1",
+              "x": 2,
+              "y": 0,
+              "w": 2,
+              "h": 2
+            },
+            {
+              "i": "shortcut-6-2",
+              "x": 4,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-6-3",
+              "x": 5,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-6-4",
+              "x": 6,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-6-5",
+              "x": 7,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-6-6",
+              "x": 8,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-6-7",
+              "x": 9,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-6-8",
+              "x": 10,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            }
+          ],
+          "md": [
+            {
+              "i": "folder-6-0",
+              "x": 0,
+              "y": 0,
+              "w": 2,
+              "h": 2
+            },
+            {
+              "i": "folder-6-1",
+              "x": 2,
+              "y": 0,
+              "w": 2,
+              "h": 2
+            },
+            {
+              "i": "shortcut-6-2",
+              "x": 4,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-6-3",
+              "x": 5,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-6-4",
+              "x": 6,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-6-5",
+              "x": 7,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-6-6",
+              "x": 8,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-6-7",
+              "x": 9,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-6-8",
+              "x": 4,
+              "y": 1,
+              "w": 1,
+              "h": 1
+            }
+          ],
+          "sm": [
+            {
+              "i": "folder-6-0",
+              "x": 0,
+              "y": 0,
+              "w": 2,
+              "h": 2
+            },
+            {
+              "i": "folder-6-1",
+              "x": 2,
+              "y": 0,
+              "w": 2,
+              "h": 2
+            },
+            {
+              "i": "shortcut-6-2",
+              "x": 4,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-6-3",
+              "x": 5,
+              "y": 0,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-6-4",
+              "x": 4,
+              "y": 1,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-6-5",
+              "x": 5,
+              "y": 1,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-6-6",
+              "x": 0,
+              "y": 2,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-6-7",
+              "x": 1,
+              "y": 2,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-6-8",
+              "x": 2,
+              "y": 2,
+              "w": 1,
+              "h": 1
+            }
+          ],
+          "xs": [
+            {
+              "i": "folder-6-0",
+              "x": 0,
+              "y": 0,
+              "w": 2,
+              "h": 2
+            },
+            {
+              "i": "folder-6-1",
+              "x": 2,
+              "y": 0,
+              "w": 2,
+              "h": 2
+            },
+            {
+              "i": "shortcut-6-2",
+              "x": 0,
+              "y": 2,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-6-3",
+              "x": 1,
+              "y": 2,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-6-4",
+              "x": 2,
+              "y": 2,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-6-5",
+              "x": 3,
+              "y": 2,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-6-6",
+              "x": 0,
+              "y": 3,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-6-7",
+              "x": 1,
+              "y": 3,
+              "w": 1,
+              "h": 1
+            },
+            {
+              "i": "shortcut-6-8",
+              "x": 2,
+              "y": 3,
+              "w": 1,
+              "h": 1
+            }
+          ]
+        }
+      }
+    ],
+    "activeDesktopId": "desktop-home"
+  }
+}

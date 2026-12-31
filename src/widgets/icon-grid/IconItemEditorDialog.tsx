@@ -1,6 +1,5 @@
-import { AlertCircle, CheckCircle2, Save, Type } from 'lucide-react';
+import { AlertCircle, Check, CheckCircle2, Type, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -21,13 +20,13 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { useI18n } from '@/core/i18n';
 import { cn } from '@/lib/utils';
-import { extractHostname, normalizeTargetUrl } from '@/widgets/shortcut/logoResolver';
+import { extractHostname, normalizeTargetUrl } from '@/lib/logoResolver';
 import {
   SHORTCUT_COLOR_PRESETS,
   type ShortcutIconMode,
   type ShortcutShape,
 } from '@/widgets/shortcut/schema';
-import { SiteLogo } from '@/widgets/shortcut/SiteLogo';
+import { SiteLogo } from '@/components/shared/SiteLogo';
 import type { IconEntry } from './schema';
 
 interface IconItemEditorDialogProps {
@@ -52,6 +51,8 @@ export function IconItemEditorDialog({
   const [url, setUrl] = useState('');
   const [iconMode, setIconMode] = useState<ShortcutIconMode>('auto');
   const [customIconUrl, setCustomIconUrl] = useState('');
+  const [iconText, setIconText] = useState('');
+  const [textColor, setTextColor] = useState('#ffffff');
   const [bgColor, setBgColor] = useState('#38bdf8');
   const [tintLogoBackground, setTintLogoBackground] = useState(false);
   const [logoStatus, setLogoStatus] = useState<'logo' | 'monogram'>('monogram');
@@ -64,6 +65,8 @@ export function IconItemEditorDialog({
       setUrl(initialItem.url);
       setIconMode(initialItem.iconMode);
       setCustomIconUrl(initialItem.customIconUrl);
+      setIconText(initialItem.iconText ?? '');
+      setTextColor(initialItem.textColor ?? '#ffffff');
       setBgColor(initialItem.bgColor);
       setTintLogoBackground(initialItem.tintLogoBackground);
     } else {
@@ -71,6 +74,8 @@ export function IconItemEditorDialog({
       setUrl('');
       setIconMode('auto');
       setCustomIconUrl('');
+      setIconText('');
+      setTextColor('#ffffff');
       setBgColor('#38bdf8');
       setTintLogoBackground(false);
     }
@@ -105,6 +110,8 @@ export function IconItemEditorDialog({
       url: normalized,
       iconMode,
       customIconUrl: customIconUrl.trim(),
+      iconText: iconText.trim().slice(0, 6),
+      textColor,
       bgColor,
       tintLogoBackground,
     });
@@ -125,6 +132,8 @@ export function IconItemEditorDialog({
               url={url}
               iconMode={iconMode}
               customIconUrl={customIconUrl}
+              iconText={iconText}
+              textColor={textColor}
               bgColor={bgColor}
               iconOpacity={iconOpacity}
               tintLogoBackground={tintLogoBackground}
@@ -139,19 +148,26 @@ export function IconItemEditorDialog({
               <div className="truncate font-mono text-[11px] text-slate-400">
                 {extractHostname(url) || t.shortcut.invalidUrl}
               </div>
-              <Badge variant={logoStatus === 'logo' ? 'default' : 'secondary'}>
-                {logoStatus === 'logo' ? (
-                  <>
-                    <CheckCircle2 className="h-3 w-3" />
-                    {t.shortcut.logoFound}
-                  </>
-                ) : (
-                  <>
-                    <Type className="h-3 w-3" />
-                    {t.shortcut.monogramFallback}
-                  </>
+              <span
+                title={
+                  logoStatus === 'logo' ? t.shortcut.logoFound : t.shortcut.monogramFallback
+                }
+                aria-label={
+                  logoStatus === 'logo' ? t.shortcut.logoFound : t.shortcut.monogramFallback
+                }
+                className={cn(
+                  'inline-flex h-6 w-6 items-center justify-center rounded-full border',
+                  logoStatus === 'logo'
+                    ? 'border-sky-300/40 bg-sky-400/20 text-sky-200'
+                    : 'border-white/15 bg-white/10 text-slate-300',
                 )}
-              </Badge>
+              >
+                {logoStatus === 'logo' ? (
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                ) : (
+                  <Type className="h-3.5 w-3.5" />
+                )}
+              </span>
             </div>
           </div>
 
@@ -264,12 +280,22 @@ export function IconItemEditorDialog({
         </div>
 
         <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            {t.widgetSettings.cancel}
+          <Button
+            size="icon"
+            variant="ghost"
+            onClick={() => onOpenChange(false)}
+            title={t.widgetSettings.cancel}
+            aria-label={t.widgetSettings.cancel}
+          >
+            <X className="h-4 w-4" />
           </Button>
-          <Button onClick={handleSubmit}>
-            <Save className="h-3.5 w-3.5" />
-            {t.iconGrid.saveButton}
+          <Button
+            size="icon"
+            onClick={handleSubmit}
+            title={t.iconGrid.saveButton}
+            aria-label={t.iconGrid.saveButton}
+          >
+            <Check className="h-4 w-4" />
           </Button>
         </DialogFooter>
       </DialogContent>

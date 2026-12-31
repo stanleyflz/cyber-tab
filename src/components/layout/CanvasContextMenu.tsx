@@ -1,5 +1,15 @@
-import { Check, Eye, EyeOff, FolderPlus, Languages, LayoutGrid, Plus, Settings } from 'lucide-react';
-import { type ReactNode, useEffect } from 'react';
+import {
+  Check,
+  Eye,
+  EyeOff,
+  FolderPlus,
+  Image as ImageIcon,
+  Languages,
+  LayoutGrid,
+  Plus,
+  Settings,
+} from 'lucide-react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 import {
   ContextMenu,
@@ -26,18 +36,24 @@ export function CanvasContextMenu({ children }: CanvasContextMenuProps) {
   const openWidgetLibrary = useAppStore((s) => s.openWidgetLibrary);
   const addGroup = useAppStore((s) => s.addGroup);
   const setCanvasSettingsOpen = useAppStore((s) => s.setCanvasSettingsOpen);
+  const cycleDailyWallpaper = useAppStore((s) => s.cycleDailyWallpaper);
+  const blankPressRef = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
-    if (!cleanScreen) return;
+    if (!cleanScreen && !editMode) return;
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key !== 'Escape') return;
+      if (cleanScreen) {
         event.preventDefault();
         setCleanScreen(false);
+      } else if (editMode && !document.querySelector('[role="dialog"], [role="menu"]')) {
+        event.preventDefault();
+        setEditMode(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [cleanScreen, setCleanScreen]);
+  }, [cleanScreen, editMode, setCleanScreen, setEditMode]);
 
   const handleToggleCleanScreen = () => {
     const entering = !cleanScreen;
@@ -58,6 +74,31 @@ export function CanvasContextMenu({ children }: CanvasContextMenuProps) {
       <ContextMenuTrigger asChild>
         <div
           className="relative min-h-screen w-full"
+          onPointerDown={(e) => {
+            if (!editMode || e.button !== 0) {
+              blankPressRef.current = null;
+              return;
+            }
+            const target = e.target as HTMLElement | null;
+            if (
+              target?.closest(
+                '[data-widget-root], [data-group-root], [data-workspace-sidebar], [role="dialog"], [role="menu"], [data-radix-popper-content-wrapper], button, a, input, textarea, select',
+              )
+            ) {
+              blankPressRef.current = null;
+              return;
+            }
+            blankPressRef.current = { x: e.clientX, y: e.clientY };
+          }}
+          onClick={(e) => {
+            if (!editMode || !blankPressRef.current) return;
+            const start = blankPressRef.current;
+            blankPressRef.current = null;
+            const dist = Math.hypot(e.clientX - start.x, e.clientY - start.y);
+            if (dist < 5 && !document.querySelector('[role="dialog"], [role="menu"]')) {
+              setEditMode(false);
+            }
+          }}
           onDoubleClick={(e) => {
             if (cleanScreen && e.target === e.currentTarget) {
               setCleanScreen(false);
@@ -72,10 +113,11 @@ export function CanvasContextMenu({ children }: CanvasContextMenuProps) {
             <button
               type="button"
               onClick={() => setCleanScreen(false)}
-              className="fixed bottom-5 right-5 z-30 flex items-center gap-1.5 rounded-full border border-white/20 bg-slate-900/50 px-3.5 py-2 text-xs font-medium text-slate-100 opacity-35 backdrop-blur-xl transition-all hover:bg-slate-900/75 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+              title={t.contextMenu.exitCleanScreen}
+              aria-label={t.contextMenu.exitCleanScreen}
+              className="fixed bottom-5 right-5 z-30 flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-slate-900/50 text-slate-100 opacity-35 backdrop-blur-xl transition-all hover:bg-slate-900/75 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
             >
-              <Eye className="h-3.5 w-3.5" />
-              <span>{t.contextMenu.exitCleanScreen}</span>
+              <Eye className="h-4 w-4" />
             </button>
           ) : null}
         </div>
@@ -99,6 +141,16 @@ export function CanvasContextMenu({ children }: CanvasContextMenuProps) {
             <LayoutGrid className="h-3.5 w-3.5 text-slate-300" />
           )}
           <span>{editMode ? t.contextMenu.finishEdit : t.contextMenu.editCanvas}</span>
+        </ContextMenuItem>
+
+        <ContextMenuItem
+          onClick={() => {
+            cycleDailyWallpaper(1);
+            toast.success(t.contextMenu.switchedDailyWallpaper);
+          }}
+        >
+          <ImageIcon className="h-3.5 w-3.5 text-slate-300" />
+          <span>{t.contextMenu.nextDailyWallpaper}</span>
         </ContextMenuItem>
 
         <ContextMenuItem onClick={handleToggleCleanScreen}>

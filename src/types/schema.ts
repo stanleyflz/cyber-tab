@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const CURRENT_SCHEMA_VERSION = 2;
+export const CURRENT_SCHEMA_VERSION = 7;
 
 export const LocaleSchema = z.enum(['zh', 'en']);
 export type Locale = z.infer<typeof LocaleSchema>;
@@ -49,11 +49,15 @@ export const WallpaperConfigSchema = z.object({
   blur: z.number().min(0).max(40).default(0),
   dimmer: z.number().min(0).max(90).default(18),
   showCyberGrid: z.boolean().default(false),
+  dailyIndex: z.number().int().min(0).max(7).default(0),
 });
 export type WallpaperConfig = z.infer<typeof WallpaperConfigSchema>;
 
 export const SidebarPositionSchema = z.enum(['left', 'right', 'top', 'bottom']);
 export type SidebarPosition = z.infer<typeof SidebarPositionSchema>;
+
+export const DesktopSwitchEffectSchema = z.enum(['slide', 'glide', 'none']);
+export type DesktopSwitchEffect = z.infer<typeof DesktopSwitchEffectSchema>;
 
 export const SidebarConfigSchema = z.object({
   position: SidebarPositionSchema.default('left'),
@@ -68,8 +72,10 @@ export const ThemeConfigSchema = z.object({
   accentColor: AccentColorSchema.default('sky'),
   cardOpacity: z.number().min(0).max(100).default(44),
   gridCols: z.number().int().min(8).max(24).default(12),
-  rowHeight: z.number().int().min(48).max(120).default(72),
+  rowHeight: z.number().int().min(48).max(120).default(88),
   gap: z.number().int().min(8).max(32).default(16),
+  swipeSwitchDesktop: z.boolean().default(true),
+  desktopSwitchEffect: DesktopSwitchEffectSchema.default('slide'),
   sidebar: SidebarConfigSchema.default({}),
 });
 export type ThemeConfig = z.infer<typeof ThemeConfigSchema>;
@@ -87,13 +93,14 @@ export const GridItemLayoutSchema = z.object({
 });
 export type GridItemLayout = z.infer<typeof GridItemLayoutSchema>;
 
-export const BreakpointKeySchema = z.enum(['lg', 'md', 'sm']);
+export const BreakpointKeySchema = z.enum(['lg', 'md', 'sm', 'xs']);
 export type BreakpointKey = z.infer<typeof BreakpointKeySchema>;
 
 export const BreakpointsSchema = z.object({
   lg: z.array(GridItemLayoutSchema).default([]),
   md: z.array(GridItemLayoutSchema).default([]),
   sm: z.array(GridItemLayoutSchema).default([]),
+  xs: z.array(GridItemLayoutSchema).default([]),
 });
 export type BreakpointsLayout = z.infer<typeof BreakpointsSchema>;
 
@@ -189,6 +196,7 @@ export type ExportBundle = z.infer<typeof ExportBundleSchema>;
 export interface DailyWallpaperCache {
   dateKey: string;
   imageUrl: string;
+  fallbackUrl?: string;
   title: string;
   copyright: string;
   fetchedAt: number;

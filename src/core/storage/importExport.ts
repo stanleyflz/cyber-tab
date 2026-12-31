@@ -3,7 +3,6 @@ import { widgetRegistry } from '@/core/registry/widgetRegistry';
 import {
   type AppPersistedState,
   AppPersistedStateSchema,
-  type ExportBundle,
   ExportBundleSchema,
 } from '@/types/schema';
 import { migratePersistedState } from './migration';
@@ -54,15 +53,85 @@ function formatZodIssues(issues: { path: (string | number)[]; message: string }[
   });
 }
 
+function isDefaultAppearance(appearance?: Record<string, unknown>): boolean {
+  if (!appearance) return true;
+  const opacity = appearance.opacity ?? null;
+  const blurPx = appearance.blurPx ?? null;
+  const accentColor = appearance.accentColor ?? 'inherit';
+  const showBorder = appearance.showBorder ?? true;
+  const blurMode = appearance.blurMode ?? 'md';
+  return (
+    opacity === null &&
+    blurPx === null &&
+    accentColor === 'inherit' &&
+    showBorder === true &&
+    blurMode === 'md'
+  );
+}
+
+/**
+ * Strips redundant mirror fields (root widgets/groups/layouts when desktops[] is present)
+ * and default widget metadata so exported JSON files stay compact and human-readable.
+ */
+export function compactStateForExport(state: AppPersistedState): Record<string, unknown> {
+  const compactWidgets = (widgets: AppPersistedState['widgets']) => {
+    const out: Record<string, Record<string, unknown>> = {};
+    for (const [id, widget] of Object.entries(widgets)) {
+      const entry: Record<string, unknown> = {
+        id: widget.id,
+        type: widget.type,
+        config: widget.config,
+      };
+      if (widget.title) entry.title = widget.title;
+      if (widget.parentGroupId) entry.parentGroupId = widget.parentGroupId;
+      if (!isDefaultAppearance(widget.appearance as unknown as Record<string, unknown>)) {
+        entry.appearance = widget.appearance;
+      }
+      out[id] = entry;
+    }
+    return out;
+  };
+
+  const compactDesktops = state.desktops.map((desk) => {
+    const entry: Record<string, unknown> = {
+      id: desk.id,
+      name: desk.name,
+      icon: desk.icon,
+      widgets: compactWidgets(desk.widgets),
+      layouts: desk.layouts,
+    };
+    if (desk.presetKey) entry.presetKey = desk.presetKey;
+    if (Object.keys(desk.groups).length > 0) entry.groups = desk.groups;
+    return entry;
+  });
+
+  const payload: Record<string, unknown> = {
+    schemaVersion: state.schemaVersion,
+    locale: state.locale,
+    wallpaper: state.wallpaper,
+    theme: state.theme,
+    desktops: compactDesktops,
+    activeDesktopId: state.activeDesktopId,
+  };
+
+  if (compactDesktops.length === 0) {
+    payload.widgets = compactWidgets(state.widgets);
+    if (Object.keys(state.groups).length > 0) payload.groups = state.groups;
+    payload.layouts = state.layouts;
+  }
+
+  return payload;
+}
+
 export async function serializeState(
   state: AppPersistedState,
-  format: ExportFormat,
+  format: ExportFormat = 'json',
   options: SerializeOptions = {},
 ): Promise<string> {
-  const bundle: ExportBundle = {
+  const bundle: Record<string, unknown> = {
     app: 'CyberTab',
     exportedAt: new Date().toISOString(),
-    data: state,
+    data: compactStateForExport(state),
   };
 
   if (

@@ -48,10 +48,16 @@ export function CanvasResetSection({ drawerOpen, onGoToBackup }: CanvasResetSect
           </div>
         </div>
 
-        <div className="flex flex-col gap-2.5 pt-1">
-          <Button size="sm" variant="outline" onClick={onGoToBackup} className="w-full">
-            <Database className="h-3.5 w-3.5" />
-            {t.canvasSettings.backupFirstBtn}
+        <div className="flex items-center gap-2 pt-1">
+          <Button
+            size="icon"
+            variant="outline"
+            onClick={onGoToBackup}
+            title={t.canvasSettings.backupFirstBtn}
+            aria-label={t.canvasSettings.backupFirstBtn}
+            className="shrink-0"
+          >
+            <Database className="h-4 w-4" />
           </Button>
           <Button
             size="sm"
@@ -59,8 +65,8 @@ export function CanvasResetSection({ drawerOpen, onGoToBackup }: CanvasResetSect
             onClick={handleReset}
             className={
               confirmReset
-                ? 'w-full'
-                : 'w-full border-rose-400/35 text-rose-200 hover:bg-rose-500/20 hover:text-rose-50'
+                ? 'flex-1'
+                : 'flex-1 border-rose-400/35 text-rose-200 hover:bg-rose-500/20 hover:text-rose-50'
             }
           >
             <RotateCcw className="h-3.5 w-3.5" />

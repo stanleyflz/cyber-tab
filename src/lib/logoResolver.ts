@@ -1,4 +1,4 @@
-import type { ShortcutIconMode } from './schema';
+export type LogoIconMode = 'auto' | 'custom-url' | 'monogram';
 
 /**
  * Normalizes a user-entered URL, auto-prepending https:// when omitted.
@@ -86,7 +86,7 @@ export function isPrivateOrLocalHost(hostname: string): boolean {
  */
 export function buildLogoCandidates(
   rawUrl: string,
-  iconMode: ShortcutIconMode,
+  iconMode: LogoIconMode,
   customIconUrl: string,
 ): string[] {
   if (iconMode === 'monogram') {

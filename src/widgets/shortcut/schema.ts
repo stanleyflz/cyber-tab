@@ -25,11 +25,27 @@ export const SHORTCUT_COLOR_PRESETS = [
   { hex: '#475569', key: 'slate' },
 ] as const;
 
+export const SHORTCUT_TEXT_COLOR_PRESETS = [
+  { hex: '#ffffff', key: 'white' },
+  { hex: '#0f172a', key: 'ink' },
+  { hex: '#fef08a', key: 'lemon' },
+  { hex: '#7dd3fc', key: 'sky' },
+  { hex: '#6ee7b7', key: 'mint' },
+  { hex: '#fda4af', key: 'blush' },
+  { hex: '#ddd6fe', key: 'lavender' },
+  { hex: '#fdba74', key: 'peach' },
+] as const;
+
 export const ShortcutConfigSchema = z.object({
   name: z.string().min(1).max(32).default('GitHub'),
   url: z.string().min(1).default('https://github.com'),
   iconMode: ShortcutIconModeSchema.default('auto'),
   customIconUrl: z.string().default(''),
+  iconText: z.string().max(6).default(''),
+  textColor: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/)
+    .default('#ffffff'),
   bgColor: z
     .string()
     .regex(/^#[0-9a-fA-F]{6}$/)
@@ -50,6 +66,8 @@ export const DEFAULT_SHORTCUT_CONFIG: ShortcutConfig = {
   url: 'https://github.com',
   iconMode: 'auto',
   customIconUrl: '',
+  iconText: '',
+  textColor: '#ffffff',
   bgColor: '#0ea5e9',
   iconSize: 'md',
   iconOpacity: 92,

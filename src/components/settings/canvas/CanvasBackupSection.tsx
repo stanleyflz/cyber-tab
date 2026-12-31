@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, Copy, Download, Upload } from 'lucide-react';
+import { AlertTriangle, Check, Copy, Download, Upload } from 'lucide-react';
 import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -6,11 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { useI18n } from '@/core/i18n';
-import {
-  type ExportFormat,
-  parseAndValidateImport,
-  serializeState,
-} from '@/core/storage/importExport';
+import { parseAndValidateImport, serializeState } from '@/core/storage/importExport';
 import { useAppStore } from '@/core/store/useAppStore';
 import { getDateKey } from '@/lib/utils';
 
@@ -29,7 +25,6 @@ export function CanvasBackupSection({ drawerOpen }: CanvasBackupSectionProps) {
   const getPersistedSnapshot = useAppStore((s) => s.getPersistedSnapshot);
   const applyImportedState = useAppStore((s) => s.applyImportedState);
 
-  const [exportFormat, setExportFormat] = useState<ExportFormat>('yaml');
   const [includeLocalWallpaper, setIncludeLocalWallpaper] = useState(false);
   const [exportPreview, setExportPreview] = useState('');
   const [importText, setImportText] = useState('');
@@ -45,7 +40,7 @@ export function CanvasBackupSection({ drawerOpen }: CanvasBackupSectionProps) {
     let active = true;
     const refreshPreview = async () => {
       const snapshot = getPersistedSnapshot();
-      const serialized = await serializeState(snapshot, exportFormat, {
+      const serialized = await serializeState(snapshot, 'json', {
         includeLocalWallpaper: false,
       });
       if (active) {
@@ -58,7 +53,6 @@ export function CanvasBackupSection({ drawerOpen }: CanvasBackupSectionProps) {
     };
   }, [
     drawerOpen,
-    exportFormat,
     locale,
     wallpaper,
     theme,
@@ -70,16 +64,14 @@ export function CanvasBackupSection({ drawerOpen }: CanvasBackupSectionProps) {
 
   const handleExportDownload = async () => {
     try {
-      const text = await serializeState(getPersistedSnapshot(), exportFormat, {
+      const text = await serializeState(getPersistedSnapshot(), 'json', {
         includeLocalWallpaper,
       });
-      const mime = exportFormat === 'json' ? 'application/json' : 'text/yaml';
-      const ext = exportFormat === 'json' ? 'json' : 'yaml';
-      const blob = new Blob([text], { type: `${mime};charset=utf-8` });
+      const blob = new Blob([text], { type: 'application/json;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `cybertab-backup-${getDateKey()}.${ext}`;
+      a.download = `cybertab-backup-${getDateKey()}.json`;
       a.click();
       URL.revokeObjectURL(url);
       toast.success(t.canvasSettings.exportedToast);
@@ -92,7 +84,7 @@ export function CanvasBackupSection({ drawerOpen }: CanvasBackupSectionProps) {
 
   const handleCopyExport = async () => {
     try {
-      const text = await serializeState(getPersistedSnapshot(), exportFormat, {
+      const text = await serializeState(getPersistedSnapshot(), 'json', {
         includeLocalWallpaper,
       });
       await navigator.clipboard.writeText(text);
@@ -137,39 +129,39 @@ export function CanvasBackupSection({ drawerOpen }: CanvasBackupSectionProps) {
       <section className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.045] p-4">
         <div className="flex items-center justify-between">
           <Label>{t.canvasSettings.exportFormat}</Label>
-          <div className="flex gap-1.5">
-            {(['yaml', 'json'] as ExportFormat[]).map((fmt) => (
-              <Button
-                key={fmt}
-                size="sm"
-                variant={exportFormat === fmt ? 'default' : 'outline'}
-                onClick={() => setExportFormat(fmt)}
-                className="h-7 px-2.5 font-mono uppercase"
-              >
-                {fmt}
-              </Button>
-            ))}
+          <span className="rounded-md border border-white/15 bg-white/[0.06] px-2 py-0.5 font-mono text-[11px] uppercase text-sky-300">
+            JSON
+          </span>
+        </div>
+
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Switch
+              id="embed-wallpaper-switch"
+              checked={includeLocalWallpaper}
+              onCheckedChange={setIncludeLocalWallpaper}
+            />
+            <Label htmlFor="embed-wallpaper-switch">{t.canvasSettings.embedWallpaper}</Label>
           </div>
-        </div>
-
-        <div className="flex items-center justify-between">
-          <Label htmlFor="embed-wallpaper-switch">{t.canvasSettings.embedWallpaper}</Label>
-          <Switch
-            id="embed-wallpaper-switch"
-            checked={includeLocalWallpaper}
-            onCheckedChange={setIncludeLocalWallpaper}
-          />
-        </div>
-
-        <div className="flex gap-2">
-          <Button size="sm" onClick={handleExportDownload} className="flex-1">
-            <Download className="h-3.5 w-3.5" />
-            {t.canvasSettings.downloadBackup}
-          </Button>
-          <Button size="sm" variant="secondary" onClick={handleCopyExport}>
-            <Copy className="h-3.5 w-3.5" />
-            {t.canvasSettings.copy}
-          </Button>
+          <div className="flex gap-1.5">
+            <Button
+              size="icon"
+              variant="secondary"
+              onClick={handleCopyExport}
+              title={t.canvasSettings.copy}
+              aria-label={t.canvasSettings.copy}
+            >
+              <Copy className="h-3.5 w-3.5" />
+            </Button>
+            <Button
+              size="icon"
+              onClick={handleExportDownload}
+              title={t.canvasSettings.downloadBackup}
+              aria-label={t.canvasSettings.downloadBackup}
+            >
+              <Download className="h-3.5 w-3.5" />
+            </Button>
+          </div>
         </div>
 
         <Textarea
@@ -190,10 +182,26 @@ export function CanvasBackupSection({ drawerOpen }: CanvasBackupSectionProps) {
             className="hidden"
             onChange={handleImportFile}
           />
-          <Button size="sm" variant="outline" onClick={() => importFileRef.current?.click()}>
-            <Upload className="h-3.5 w-3.5" />
-            {t.canvasSettings.chooseFile}
-          </Button>
+          <div className="flex gap-1.5">
+            <Button
+              size="icon"
+              variant="outline"
+              onClick={() => importFileRef.current?.click()}
+              title={t.canvasSettings.chooseFile}
+              aria-label={t.canvasSettings.chooseFile}
+            >
+              <Upload className="h-3.5 w-3.5" />
+            </Button>
+            <Button
+              size="icon"
+              disabled={!importText.trim()}
+              onClick={() => void runImport(importText)}
+              title={t.canvasSettings.validateApply}
+              aria-label={t.canvasSettings.validateApply}
+            >
+              <Check className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
 
         <Textarea
@@ -203,16 +211,6 @@ export function CanvasBackupSection({ drawerOpen }: CanvasBackupSectionProps) {
           aria-label={t.canvasSettings.pasteAria}
           className="h-28"
         />
-
-        <Button
-          size="sm"
-          className="w-full"
-          disabled={!importText.trim()}
-          onClick={() => void runImport(importText)}
-        >
-          <CheckCircle2 className="h-3.5 w-3.5" />
-          {t.canvasSettings.validateApply}
-        </Button>
 
         {importErrors.length > 0 ? (
           <div

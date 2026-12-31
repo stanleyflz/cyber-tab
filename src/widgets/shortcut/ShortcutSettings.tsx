@@ -1,5 +1,6 @@
 import { CheckCircle2, Type } from 'lucide-react';
 import { useState } from 'react';
+import { SiteLogo } from '@/components/shared/SiteLogo';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -14,17 +15,17 @@ import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
 import { useI18n } from '@/core/i18n';
 import type { WidgetConfigPanelProps } from '@/core/registry/types';
+import { extractHostname } from '@/lib/logoResolver';
 import { cn } from '@/lib/utils';
-import { extractHostname } from './logoResolver';
 import {
   SHORTCUT_COLOR_PRESETS,
+  SHORTCUT_TEXT_COLOR_PRESETS,
   type ShortcutConfig,
   type ShortcutIconMode,
   type ShortcutShape,
   type ShortcutSize,
   type ShortcutThemePreset,
 } from './schema';
-import { SiteLogo } from './SiteLogo';
 
 export function ShortcutSettings({ config, onChange }: WidgetConfigPanelProps<ShortcutConfig>) {
   const { t } = useI18n();
@@ -50,6 +51,8 @@ export function ShortcutSettings({ config, onChange }: WidgetConfigPanelProps<Sh
             url={config.url}
             iconMode={config.iconMode}
             customIconUrl={config.customIconUrl}
+            iconText={config.iconText}
+            textColor={config.textColor}
             bgColor={config.bgColor}
             iconOpacity={config.iconOpacity}
             tintLogoBackground={config.tintLogoBackground}
@@ -135,6 +138,54 @@ export function ShortcutSettings({ config, onChange }: WidgetConfigPanelProps<Sh
             onChange={(e) => onChange({ ...config, customIconUrl: e.target.value })}
             placeholder="https://example.com/logo.png"
           />
+        </div>
+      ) : null}
+
+      {config.iconMode === 'monogram' ? (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="shortcut-icon-text">{t.shortcut.iconTextLabel}</Label>
+            <Input
+              id="shortcut-icon-text"
+              value={config.iconText}
+              maxLength={6}
+              onChange={(e) => onChange({ ...config, iconText: e.target.value })}
+              placeholder={t.shortcut.iconTextPlaceholder}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <Label>{t.shortcut.textColorLabel}</Label>
+              <span className="font-mono text-[11px] uppercase text-slate-400">
+                {config.textColor}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+              {SHORTCUT_TEXT_COLOR_PRESETS.map((preset) => {
+                const active = config.textColor.toLowerCase() === preset.hex.toLowerCase();
+                return (
+                  <button
+                    key={preset.hex}
+                    type="button"
+                    aria-label={preset.hex}
+                    onClick={() => onChange({ ...config, textColor: preset.hex })}
+                    style={{ backgroundColor: preset.hex }}
+                    className={cn(
+                      'h-6 w-6 rounded-full border-2 transition-transform hover:scale-110',
+                      active ? 'scale-110 border-sky-400 shadow' : 'border-white/25',
+                    )}
+                  />
+                );
+              })}
+              <input
+                type="color"
+                value={config.textColor}
+                onChange={(e) => onChange({ ...config, textColor: e.target.value })}
+                aria-label={t.shortcut.textColorLabel}
+                className="h-6 w-8 cursor-pointer rounded border border-white/20 bg-transparent"
+              />
+            </div>
+          </div>
         </div>
       ) : null}
 

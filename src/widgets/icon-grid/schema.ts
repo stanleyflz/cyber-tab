@@ -11,6 +11,11 @@ export const IconEntrySchema = z.object({
   url: z.string().min(1),
   iconMode: ShortcutIconModeSchema.default('auto'),
   customIconUrl: z.string().default(''),
+  iconText: z.string().max(6).optional(),
+  textColor: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/)
+    .optional(),
   bgColor: z
     .string()
     .regex(/^#[0-9a-fA-F]{6}$/)

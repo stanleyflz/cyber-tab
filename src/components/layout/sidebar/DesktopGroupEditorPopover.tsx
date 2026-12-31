@@ -1,3 +1,4 @@
+import { Check, X } from 'lucide-react';
 import { type KeyboardEvent, type ReactNode, useEffect, useState } from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useI18n } from '@/core/i18n';
@@ -69,7 +70,7 @@ export function DesktopGroupEditorPopover({
         side={side}
         align="center"
         sideOffset={14}
-        className="w-[320px] rounded-2xl border border-white/15 bg-slate-900/82 p-5 text-slate-100 shadow-2xl backdrop-blur-2xl"
+        className="w-[320px] rounded-2xl p-5 shadow-2xl"
       >
         <h3 className="mb-3.5 text-base font-medium text-white">
           {mode === 'create' ? t.sidebar.addGroup : t.sidebar.editGroup}
@@ -100,16 +101,14 @@ export function DesktopGroupEditorPopover({
         </div>
 
         {/* Name Input */}
-        <div className="mb-4 space-y-1.5">
-          <label htmlFor="desktop-group-name-input" className="text-xs font-medium text-slate-200">
-            {t.sidebar.nameLabel}
-          </label>
+        <div className="mb-3.5 space-y-1.5">
           <input
             id="desktop-group-name-input"
             type="text"
             autoFocus
             value={name}
             maxLength={20}
+            aria-label={t.sidebar.nameLabel}
             onChange={(e) => {
               setName(e.target.value);
               setErrorMsg(null);
@@ -122,21 +121,25 @@ export function DesktopGroupEditorPopover({
           {errorMsg ? <p className="text-[11px] text-rose-300">{errorMsg}</p> : null}
         </div>
 
-        {/* Actions: Blue Save + Crisp Light Cancel */}
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={handleSubmit}
-            className="h-8 rounded-lg bg-sky-500 px-4 text-xs font-medium text-white shadow-sm transition-colors hover:bg-sky-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
-          >
-            {t.sidebar.save}
-          </button>
+        {/* Actions: Icon-only Save + Cancel */}
+        <div className="flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="h-8 rounded-lg bg-white/90 px-4 text-xs font-medium text-slate-900 transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+            title={t.sidebar.cancel}
+            aria-label={t.sidebar.cancel}
+            className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15 text-slate-200 transition-colors hover:bg-white/25 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
           >
-            {t.sidebar.cancel}
+            <X className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={handleSubmit}
+            title={t.sidebar.save}
+            aria-label={t.sidebar.save}
+            className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-500 text-white shadow-sm transition-colors hover:bg-sky-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
+          >
+            <Check className="h-4 w-4" />
           </button>
         </div>
       </PopoverContent>

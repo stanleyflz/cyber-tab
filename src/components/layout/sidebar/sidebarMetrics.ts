@@ -1,7 +1,30 @@
-import { useEffect, useState } from 'react';
 import type { SidebarConfig, SidebarPosition } from '@/types/schema';
+import { useViewport } from '@/lib/viewport';
 
 export const MIN_SIDEBAR_PX = 56;
+export const DESKTOP_TARGET_COL_WIDTH = 78;
+
+export function computeDesktopCanvasMaxWidth(
+  gridCols: number,
+  gap: number,
+  horizontalPadding: number,
+): number {
+  const innerWidth = gridCols * DESKTOP_TARGET_COL_WIDTH + Math.max(0, gridCols - 1) * gap;
+  return Math.min(1680, innerWidth + horizontalPadding);
+}
+
+export function computeGridBreakpoints(
+  gridCols: number,
+  gap: number,
+): { lg: number; md: number; sm: number; xs: number } {
+  const targetInner = Math.min(
+    1600,
+    gridCols * DESKTOP_TARGET_COL_WIDTH + Math.max(0, gridCols - 1) * gap,
+  );
+  const lg = Math.max(660, Math.min(1080, targetInner - 16));
+  const md = Math.max(636, Math.min(820, lg - 24));
+  return { lg, md, sm: 616, xs: 0 };
+}
 
 export const DEFAULT_SIDEBAR_CONFIG: SidebarConfig = {
   position: 'left',
@@ -54,21 +77,6 @@ export function getPopoverSide(position: SidebarPosition): 'right' | 'left' | 'b
 }
 
 export function useViewportSize() {
-  const [size, setSize] = useState(() => ({
-    width: typeof window !== 'undefined' ? window.innerWidth : 1280,
-    height: typeof window !== 'undefined' ? window.innerHeight : 800,
-  }));
-
-  useEffect(() => {
-    const onResize = () => {
-      setSize({
-        width: window.innerWidth,
-        height: window.innerHeight,
-      });
-    };
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
-
-  return size;
+  const { width, height } = useViewport();
+  return { width, height };
 }

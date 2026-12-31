@@ -7,11 +7,12 @@ import {
   type GridItemLayout,
 } from '@/types/schema';
 
-const BREAKPOINTS: BreakpointKey[] = ['lg', 'md', 'sm'];
+const BREAKPOINTS: BreakpointKey[] = ['lg', 'md', 'sm', 'xs'];
 const BREAKPOINT_COLS: Record<BreakpointKey, number> = {
   lg: 12,
   md: 10,
   sm: 6,
+  xs: 4,
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -86,9 +87,10 @@ export function repairDesktopSlice(
     lg: colsLg,
     md: Math.min(BREAKPOINT_COLS.md, colsLg),
     sm: Math.min(BREAKPOINT_COLS.sm, colsLg),
+    xs: BREAKPOINT_COLS.xs,
   };
 
-  const cleanedLayouts: DesktopSlice['layouts'] = { lg: [], md: [], sm: [] };
+  const cleanedLayouts: DesktopSlice['layouts'] = { lg: [], md: [], sm: [], xs: [] };
 
   for (const bp of BREAKPOINTS) {
     const maxCols = colsMap[bp];
@@ -111,21 +113,57 @@ export function repairDesktopSlice(
       });
     }
 
+    const lgById = new Map(cleanedLayouts.lg.map((entry) => [entry.i, entry]));
+    let cursorX = 0;
+    let cursorY = nextBottomY(items);
+    let rowHeight = 0;
+
     for (const rootId of rootIds) {
       if (seen.has(rootId)) continue;
       const isGroup = Boolean(cleanedGroups[rootId]);
       const group = cleanedGroups[rootId];
-      const defaultW = Math.min(4, maxCols);
-      const defaultH = isGroup ? (group?.collapsed ? 1 : group?.expandedHeight ?? 4) : 3;
+      const lgItem = lgById.get(rootId);
+
+      const derivedW = isGroup
+        ? bp === 'xs'
+          ? maxCols
+          : Math.min(lgItem?.w ?? 4, maxCols)
+        : lgItem
+          ? bp === 'xs'
+            ? lgItem.w <= 2
+              ? Math.min(lgItem.w, maxCols)
+              : maxCols
+            : Math.max(1, Math.min(lgItem.w, maxCols))
+          : Math.min(4, maxCols);
+      const derivedH = isGroup
+        ? group?.collapsed
+          ? 1
+          : group?.expandedHeight ?? lgItem?.h ?? 4
+        : Math.max(1, lgItem?.h ?? 3);
+
+      if (cursorX > 0 && cursorX + derivedW > maxCols) {
+        cursorX = 0;
+        cursorY += rowHeight;
+        rowHeight = 0;
+      }
+
       items.push({
         i: rootId,
-        x: 0,
-        y: nextBottomY(items),
-        w: defaultW,
-        h: defaultH,
-        minW: Math.min(isGroup ? 3 : 2, maxCols),
-        minH: isGroup && group?.collapsed ? 1 : 2,
+        x: cursorX,
+        y: cursorY,
+        w: derivedW,
+        h: derivedH,
+        minW: Math.min(lgItem?.minW ?? (isGroup ? 3 : 1), maxCols),
+        minH: isGroup && group?.collapsed ? 1 : lgItem?.minH ?? 1,
       });
+
+      cursorX += derivedW;
+      rowHeight = Math.max(rowHeight, derivedH);
+      if (cursorX >= maxCols) {
+        cursorX = 0;
+        cursorY += rowHeight;
+        rowHeight = 0;
+      }
     }
 
     cleanedLayouts[bp] = items;
@@ -214,7 +252,7 @@ export function migratePersistedState(
       working.widgets = {};
     }
     if (!isRecord(working.layouts)) {
-      working.layouts = { lg: [], md: [], sm: [] };
+      working.layouts = { lg: [], md: [], sm: [], xs: [] };
     }
     working.schemaVersion = 1;
   }

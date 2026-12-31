@@ -335,12 +335,14 @@ export const zh = {
   },
   clock: {
     name: '数字时钟',
-    description: '支持极简悬浮、清晰磨砂、翻页矩阵与终端风格，兼容多时区与独立透明度调节。',
+    description: '支持极简、遥测、翻页、终端、模拟表盘与醒目数字主题，兼容多时区。',
     themes: {
       'minimal-glass': { label: '极简悬浮', desc: '纯净无干扰排版，适合全透明悬浮' },
       'cyber-neon': { label: '精致遥测', desc: '角标指示 + 脉冲冒号 + 周期进度条' },
       'flip-matrix': { label: '翻页矩阵', desc: '分体翻页卡片，立体层次质感' },
       'terminal-hud': { label: '终端风格', desc: '命令行提示符风格 + 字符进度条' },
+      'analog-dial': { label: '模拟表盘', desc: '经典时分表针与可选秒针，清晰直观' },
+      'bold-digital': { label: '醒目数字', desc: '高对比大号数字，远距也能轻松读取' },
     },
     themeLabel: '时钟视觉主题',
     badgeLabel: '角标标签',
@@ -401,8 +403,8 @@ export const zh = {
     },
   },
   news: {
-    name: '科技资讯流',
-    description: '内置柔和列表、高密速览与卡片杂志三种排版，支持定时缓存与手动刷新。',
+    name: '资讯热榜',
+    description: '支持科技资讯、百度、微博与知乎热榜切换，内置三种排版与定时刷新。',
     themes: {
       'cyber-stream': { label: '清晰列表', desc: '编号列表 + 来源热度元数据' },
       'compact-dense': { label: '高密速览', desc: '单行紧排，一屏浏览更多标题' },
@@ -413,6 +415,9 @@ export const zh = {
       devto: { label: '开发者精选', short: '开发', metricLabel: '赞' },
       github: { label: '代码仓库趋势', short: '趋势', metricLabel: '星' },
       spaceflight: { label: '航天科技速递', short: '航天', metricLabel: '讯' },
+      baidu: { label: '百度实时热点', short: '百度', metricLabel: '热度' },
+      weibo: { label: '微博热搜', short: '微博', metricLabel: '热度' },
+      zhihu: { label: '知乎热榜', short: '知乎', metricLabel: '热度' },
     },
     themeLabel: '资讯列表主题',
     defaultSource: '默认资讯源',
@@ -427,6 +432,7 @@ export const zh = {
     retry: '重新拉取',
     untitled: '无标题',
     repoFallback: '仓库',
+    empty: '暂无内容',
   },
   shortcut: {
     name: '单个网页图标',

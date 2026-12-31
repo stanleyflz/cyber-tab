@@ -6,7 +6,7 @@ import { WeatherWidget } from './WeatherWidget';
 
 export const weatherWidgetDefinition = defineWidget<WeatherConfig>({
   type: 'weather',
-  version: '1.0.0',
+  version: '1.1.0',
   order: 18,
   name: 'Weather',
   description: 'Live local & global weather forecast powered by Open-Meteo public API.',

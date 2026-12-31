@@ -59,7 +59,7 @@
 - **决策**：
   - 全站严格使用 `async/await`，禁止 `.then()` 链、`eval`、`new Function` 与内联脚本。
   - 轻量状态通过 Zustand + Immer + `persist` 写入 `chrome.storage.local`（回退 `localStorage`），大尺寸本地壁纸与每日一图缓存通过 `idb-keyval` 写入 IndexedDB。
-  - 每次修改持久化字段均递增 `CURRENT_SCHEMA_VERSION`（当前 `6`），`persist` 自定义 `merge` 调用 `migratePersistedState()` 完成平滑迁移与孤儿布局修复；Immer reducer 内禁止 `structuredClone()` 代理对象。
+  - 每次修改持久化字段均递增 `CURRENT_SCHEMA_VERSION`（当前 `7`），`persist` 自定义 `merge` 调用 `migratePersistedState()` 完成平滑迁移与孤儿布局修复；Immer reducer 内禁止 `structuredClone()` 代理对象。
   - JSON/YAML 导入导出及组件配置全链路通过 Zod 校验；中英文字典键路径对齐由 Vitest 强约束。
 
 ---
@@ -82,3 +82,15 @@
   - **状态同步热启动镜像**：`adaptiveStateStorage` 在读写 `chrome.storage.local` 时同步镜像至 `localStorage`；Store 初始化阶段通过 `resolveInitialBootDesktopState()` 同步还原真实桌面，且当异步 `chrome.storage.local` 内容与热启动快照一致时跳过对象重建；`GridCanvas` 通过 `estimateInitialCanvasWidth()` 在首帧同步估算有效画布宽度。
   - **持久化有界 LRU 图标缓存**：`SiteLogo` 将已验证的图标 URL、可选压缩内联 `DataURL`（单条 `<= 16KB`、总量有界）与失败候选 TTL 持久化至 `localStorage`（`cybertab:logo-cache-v2`，严格限制 `<= 256` 条 LRU），新开标签页首帧同步命中直出，禁用缓存命中项的首帧底色/透明度过渡。
   - **面板级状态隔离与空闲预热**：每个 `DesktopGridPanel` 直接消费自身 `desk.widgets/groups/layouts`（切屏时保持引用恒等）并向下传递给 `memo` 化的 `WidgetWrapper` 与 `GroupContainer`（`Collapsible.Content forceMount` 保活）；首屏稳定后通过 `warmDesktopLogos` 与 `requestIdleCallback` 分片静默预挂载其余桌面组合，使首次切屏同样零等待、零闪烁。
+
+---
+
+## ADR-008：传统日历离线计算、单位置天气与多源热搜适配（CT-037 / Schema v7）
+- **背景**：时钟需要扩展视觉形态并修复跨时区日进度；天气需要在不引入多城市状态的前提下保存当前位置或手动城市；日历需要展示农历、传统节日、节气、法定节假日与调休；资讯需要增加中文热搜源，同时保持插件隔离和外部数据安全。
+- **决策**：
+  - 时钟将时区快照、日序数、刷新延迟与表针角度抽为纯函数；使用目标时区的 UTC 日期键计算日进度，按下一秒/分钟边界递归调度，新增模拟表盘和醒目数字主题而不改变既有四种主题。
+  - 天气只持久化一组 `cityName/latitude/longitude` 与 `locationMode: auto | manual`。旧配置默认 `manual`，不主动申请定位；仅在用户点击定位时请求 MV3 optional `geolocation`，定位先写设置草稿，保存后才持久化，失败不清空最后有效位置。Open-Meteo 天气与城市检索响应均经 Zod 校验，切换位置不保留上一城市数据。设置弹窗仅在当前组件的 Zod 配置草稿就绪后挂载 `ConfigPanel`，避免首帧空草稿传入必填数值字段。
+  - 日历使用 `chinese-days` 本地计算农历、传统节日、节气与内置年度节假日/调休数据，使用 `lunar-javascript` 仅生成传统 `宜/忌` 参考。法定休息、普通周末、调休上班分别建模；年度数据缺失时明确 `available: false`，不从周末推断法定节假日；年度覆盖探测只缓存单年结果，不建立无界缓存。
+  - 资讯保留单源展示与源切换持久化，由 `sources.ts` 统一注册七源，`fetchers.ts`/`apiSchemas.ts` 隔离各响应格式。百度、微博、知乎固定使用 `https://api-hot.imsyy.top` 的 DailyHotApi 公共实例，最佳-effort，不提供自建后端或动态权限配置；所有条目的 URL 在渲染前经过 `isSafeHttpUrl` 过滤。
+  - Schema 升至 v7；沿用 SDK 的逐字段配置修复，新增枚举损坏只回退对应字段，未注册组件原始配置仍无损迁移。
+- **边界**：所有功能仍封装在各自 `src/widgets/<id>/`，不修改 Widget SDK、不引入跨组件全局状态；外部接口失败只影响对应组件。传统黄历是算法生成的民俗参考，不作为决策建议。

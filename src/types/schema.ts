@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const CURRENT_SCHEMA_VERSION = 6;
+export const CURRENT_SCHEMA_VERSION = 7;
 
 export const LocaleSchema = z.enum(['zh', 'en']);
 export type Locale = z.infer<typeof LocaleSchema>;

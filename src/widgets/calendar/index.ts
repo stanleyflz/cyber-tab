@@ -6,19 +6,19 @@ import { DEFAULT_CALENDAR_CONFIG, type CalendarConfig, CalendarConfigSchema } fr
 
 export const calendarWidgetDefinition = defineWidget<CalendarConfig>({
   type: 'calendar',
-  version: '1.0.0',
+  version: '1.1.0',
   order: 15,
   name: 'Calendar',
   description: 'Interactive monthly calendar and daily tear-off date card.',
   meta: {
     zh: {
       name: '日历',
-      description: '支持月历网格翻页与极简今日日历牌自适应切换，高亮今日与周末。',
+      description: '支持农历、传统节日、节气、法定假日调休与黄历参考，提供三种样式和选日详情。',
     },
     en: {
       name: 'Calendar',
       description:
-        'Clean monthly calendar grid and compact daily tear-off card with week-start options.',
+        'Three calendar themes with lunar dates, festivals, solar terms, public holidays, and daily details.',
     },
   },
   category: 'time',

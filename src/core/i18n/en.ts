@@ -337,12 +337,14 @@ export const en: Messages = {
   },
   clock: {
     name: 'Digital Clock',
-    description: 'Clean minimal floating, frosted telemetry, flip cards, or terminal style with time zones and custom glass opacity.',
+    description: 'Six minimal, digital, analog, telemetry, flip, and terminal themes with time zone support.',
     themes: {
       'minimal-glass': { label: 'Minimal Float', desc: 'Clean typography ideal for transparent glass' },
       'cyber-neon': { label: 'Telemetry', desc: 'Subtle badge, pulsing colon, and day progress' },
       'flip-matrix': { label: 'Flip Cards', desc: 'Layered split-card mechanical readout' },
       'terminal-hud': { label: 'Terminal', desc: 'Monospace prompt style with block bar' },
+      'analog-dial': { label: 'Analog Dial', desc: 'Classic hour and minute hands with optional seconds' },
+      'bold-digital': { label: 'Bold Digital', desc: 'High-contrast numerals designed for quick reading' },
     },
     themeLabel: 'Clock Theme',
     badgeLabel: 'Subtitle Label',
@@ -403,8 +405,8 @@ export const en: Messages = {
     },
   },
   news: {
-    name: 'Tech News Feed',
-    description: 'Clean list, compact scanner, or magazine cards with caching and manual refresh.',
+    name: 'News & Hot Lists',
+    description: 'Switch between tech feeds, Baidu, Weibo, and Zhihu hot lists with three layouts.',
     themes: {
       'cyber-stream': { label: 'Clean List', desc: 'Numbered rows with source and score' },
       'compact-dense': { label: 'Compact', desc: 'Dense single-line rows for fast scanning' },
@@ -415,6 +417,9 @@ export const en: Messages = {
       devto: { label: 'DEV.to Top Picks', short: 'DEV', metricLabel: 'likes' },
       github: { label: 'GitHub Trending', short: 'GH', metricLabel: 'stars' },
       spaceflight: { label: 'Spaceflight News', short: 'SPACE', metricLabel: 'news' },
+      baidu: { label: 'Baidu Trending', short: 'Baidu', metricLabel: 'heat' },
+      weibo: { label: 'Weibo Hot Search', short: 'Weibo', metricLabel: 'heat' },
+      zhihu: { label: 'Zhihu Hot List', short: 'Zhihu', metricLabel: 'heat' },
     },
     themeLabel: 'Feed Theme',
     defaultSource: 'Default Source',
@@ -429,6 +434,7 @@ export const en: Messages = {
     retry: 'Retry',
     untitled: 'Untitled',
     repoFallback: 'Repo',
+    empty: 'No items available',
   },
   shortcut: {
     name: 'Single URL Icon',

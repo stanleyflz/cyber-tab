@@ -112,6 +112,27 @@ describe('CyberTab core infrastructure', () => {
     expect(resolved.config.timezone).toBe('Asia/Tokyo');
   });
 
+  it('defaults v7 widget fields and repairs only invalid enum values', () => {
+    expect(widgetRegistry.resolveConfig('clock', { themePreset: 'unknown' })).toMatchObject({
+      themePreset: 'cyber-neon',
+    });
+    expect(widgetRegistry.resolveConfig('weather', { cityName: '上海' })).toMatchObject({
+      cityName: '上海',
+      locationMode: 'manual',
+      themePreset: 'balanced-glass',
+    });
+    expect(widgetRegistry.resolveConfig('calendar', {})).toMatchObject({
+      showLunar: true,
+      showTraditionalFestivals: true,
+      showSolarTerms: true,
+      showHolidays: true,
+      showAlmanac: true,
+    });
+    expect(widgetRegistry.resolveConfig('news', { source: 'unknown' })).toMatchObject({
+      source: 'hackernews',
+    });
+  });
+
   it('round-trips desktop state via JSON export and import', async () => {
     const original = createDefaultDesktopState();
     const jsonText = await serializeState(original, 'json');
@@ -803,6 +824,38 @@ describe('CyberTab core infrastructure', () => {
     const migrated = migratePersistedState(legacyV5, 5);
     expect(migrated.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
     expect(migrated.theme.desktopSwitchEffect).toBe('slide');
+  });
+
+  it('migrates v6 widget configs without discarding built-in or third-party fields', () => {
+    const legacyV6 = {
+      schemaVersion: 6,
+      theme: { gridCols: 12 },
+      widgets: {
+        'clock-legacy': {
+          id: 'clock-legacy',
+          type: 'clock',
+          config: { themePreset: 'minimal-glass', showSeconds: false },
+        },
+        'community-legacy': {
+          id: 'community-legacy',
+          type: 'community-widget',
+          config: { futureOption: 'preserved' },
+        },
+      },
+      groups: {},
+      layouts: { lg: [], md: [], sm: [], xs: [] },
+    };
+
+    const migrated = migratePersistedState(legacyV6, 6);
+    expect(migrated.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
+    expect(migrated.widgets['clock-legacy'].config).toEqual({
+      themePreset: 'minimal-glass',
+      showSeconds: false,
+    });
+    expect(migrated.widgets['community-legacy'].config).toEqual({ futureOption: 'preserved' });
+    expect(migrated.desktops[0].widgets['community-legacy'].config).toEqual({
+      futureOption: 'preserved',
+    });
   });
 
   it('enforces LRU cache size bounds for SiteLogo and size caps for wallpaper storage', async () => {

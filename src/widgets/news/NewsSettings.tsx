@@ -12,6 +12,7 @@ import { useI18n } from '@/core/i18n';
 import type { WidgetConfigPanelProps } from '@/core/registry/types';
 import { cn } from '@/lib/utils';
 import type { NewsConfig, NewsSource, NewsThemePreset } from './schema';
+import { NEWS_SOURCES } from './sources';
 
 export function NewsSettings({ config, onChange }: WidgetConfigPanelProps<NewsConfig>) {
   const { t } = useI18n();
@@ -56,9 +57,9 @@ export function NewsSettings({ config, onChange }: WidgetConfigPanelProps<NewsCo
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {(['hackernews', 'devto', 'github', 'spaceflight'] as NewsSource[]).map((key) => (
-              <SelectItem key={key} value={key}>
-                {t.news.sources[key].label}
+            {NEWS_SOURCES.map(({ id }) => (
+              <SelectItem key={id} value={id}>
+                {t.news.sources[id].label}
               </SelectItem>
             ))}
           </SelectContent>

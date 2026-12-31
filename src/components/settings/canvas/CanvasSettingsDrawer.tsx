@@ -94,10 +94,16 @@ export function CanvasSettingsDrawer() {
           >
             <div
               className={cn(
-                'flex items-center border-b px-4 py-3.5 pr-12 sm:py-4 sm:pr-4',
+                'flex items-center gap-2 border-b px-4 py-3.5 pr-12 sm:py-4 sm:pr-4',
                 isLight ? 'border-slate-900/10' : 'border-white/10',
               )}
             >
+              <img
+                src="./icons/icon-32.png"
+                alt="CyberTab"
+                draggable={false}
+                className="h-5 w-5 shrink-0 select-none object-contain"
+              />
               <span className={cn('text-sm font-semibold', isLight ? 'text-slate-900' : 'text-white')}>
                 {t.canvasSettings.title}
               </span>

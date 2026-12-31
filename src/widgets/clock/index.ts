@@ -6,7 +6,7 @@ import { type ClockConfig, ClockConfigSchema, DEFAULT_CLOCK_CONFIG } from './sch
 
 export const clockWidgetDefinition = defineWidget<ClockConfig>({
   type: 'clock',
-  version: '1.0.0',
+  version: '1.1.0',
   order: 10,
   name: '数字时钟',
   description: '支持极简悬浮、清晰磨砂、翻页矩阵与终端风格，兼容多时区与独立透明度调节。',

@@ -1,4 +1,4 @@
-import { Layers, ShieldCheck, Sparkles } from 'lucide-react';
+import { Layers, ShieldCheck } from 'lucide-react';
 import { widgetRegistry } from '@/core/registry/widgetRegistry';
 import { useI18n } from '@/core/i18n';
 import { useAppStore } from '@/core/store/useAppStore';
@@ -12,8 +12,13 @@ export function CanvasAboutSection() {
     <div className="space-y-4">
       <section className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.045] p-4">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-sky-300/35 bg-sky-400/15 text-sky-200">
-            <Sparkles className="h-5 w-5" />
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-sky-300/35 bg-sky-400/15">
+            <img
+              src="./icons/icon-128.png"
+              alt="CyberTab"
+              draggable={false}
+              className="h-7 w-7 select-none object-contain"
+            />
           </div>
           <div>
             <div className="text-sm font-semibold text-white">

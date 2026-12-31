@@ -26,6 +26,18 @@ export const WEATHER_CITY_PRESETS: readonly CityPreset[] = [
   { nameZh: '纽约', nameEn: 'New York', latitude: 40.7128, longitude: -74.006 },
 ] as const;
 
+export const WeatherLocationModeSchema = z.enum(['auto', 'manual']);
+export type WeatherLocationMode = z.infer<typeof WeatherLocationModeSchema>;
+
+export const WeatherThemePresetSchema = z.enum([
+  'current-compact',
+  'balanced-glass',
+  'forecast-focus',
+]);
+export type WeatherThemePreset = z.infer<typeof WeatherThemePresetSchema>;
+
+export const AUTO_LOCATION_CITY_NAME = '__current_location__';
+
 export const WeatherConfigSchema = z.object({
   cityName: z.string().min(1).max(40).default('北京'),
   latitude: z.number().min(-90).max(90).default(39.9042),
@@ -33,6 +45,8 @@ export const WeatherConfigSchema = z.object({
   unit: WeatherUnitSchema.default('celsius'),
   showForecast: z.boolean().default(true),
   refreshIntervalMin: z.number().int().min(10).max(180).default(30),
+  locationMode: WeatherLocationModeSchema.default('manual'),
+  themePreset: WeatherThemePresetSchema.default('balanced-glass'),
 });
 
 export type WeatherConfig = z.infer<typeof WeatherConfigSchema>;
@@ -44,4 +58,6 @@ export const DEFAULT_WEATHER_CONFIG: WeatherConfig = {
   unit: 'celsius',
   showForecast: true,
   refreshIntervalMin: 30,
+  locationMode: 'manual',
+  themePreset: 'balanced-glass',
 };
